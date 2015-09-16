@@ -1,0 +1,31 @@
+<idea-plugin version="2">
+  <id>com.google.appindexing</id>
+  <name>Google App Indexing</name>
+  <version>0.1</version>
+  <vendor>Google</vendor>
+
+  <description>
+    Provides tools for Google App Indexing.
+  </description>
+
+  <!-- please see https://confluence.jetbrains.com/display/IDEADEV/Build+Number+Ranges for description -->
+  <idea-version since-build="107.105"/>
+
+  <depends>org.jetbrains.android</depends>
+  <depends>com.google.gct.login</depends>
+
+  <extensions defaultExtensionNs="com.intellij">
+  </extensions>
+
+  <application-components>
+    <!-- Add your application components here -->
+  </application-components>
+
+  <project-components>
+    <!-- Add your project components here -->
+  </project-components>
+
+  <actions>
+  </actions>
+
+</idea-plugin>
