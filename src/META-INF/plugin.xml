@@ -15,6 +15,10 @@
   <depends>com.google.gct.login</depends>
 
   <extensions defaultExtensionNs="com.intellij">
+    <intentionAction>
+      <className>com.google.appindexing.actions.InsertApiCodeIntentionAction</className>
+      <category>Android</category>
+    </intentionAction>
   </extensions>
 
   <application-components>
@@ -26,6 +30,10 @@
   </project-components>
 
   <actions>
+    <action id="AppIndexingCodeGeneratorAction" class="com.google.appindexing.actions.GenerateApiCodeAction"
+            text="App Indexing API Code" description="Generate App Indexing API Code to Annotate this Activity for App Indexing">
+      <add-to-group group-id="GenerateGroup" anchor="last"/>
+    </action>
   </actions>
 
 </idea-plugin>
