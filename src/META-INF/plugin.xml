@@ -19,6 +19,7 @@
       <className>com.google.appindexing.actions.InsertApiCodeIntentionAction</className>
       <category>Android</category>
     </intentionAction>
+    <fileEditorProvider implementation="com.google.appindexing.editor.AppIndexingFileEditorProvider"/>
   </extensions>
 
   <application-components>
@@ -33,6 +34,9 @@
     <action id="AppIndexingCodeGeneratorAction" class="com.google.appindexing.actions.GenerateApiCodeAction"
             text="App Indexing API Code" description="Generate App Indexing API Code to Annotate this Activity for App Indexing">
       <add-to-group group-id="GenerateGroup" anchor="last"/>
+    </action>
+    <action id="ShowAppIndexingDialog" class="com.google.appindexing.actions.ShowAppIndexingDialogAction">
+      <add-to-group group-id="AndroidToolsGroup" anchor="last"/>
     </action>
   </actions>
 

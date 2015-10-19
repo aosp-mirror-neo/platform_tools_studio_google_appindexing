@@ -25,19 +25,18 @@ import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.JsonFactory;
 import com.google.api.client.json.jackson.JacksonFactory;
 import com.google.api.client.util.Lists;
-import com.google.api.services.fetch_as_google_pa.FetchAsGooglePa;
-import com.google.api.services.fetch_as_google_pa.model.Apk;
-import com.google.api.services.fetch_as_google_pa.model.ApkDataRef;
-import com.google.api.services.fetch_as_google_pa.model.ApkHolder;
-import com.google.api.services.fetch_as_google_pa.model.FetchRequest;
-import com.google.api.services.fetch_as_google_pa.model.FetchResponse;
-import com.google.api.services.fetch_as_google_pa.model.Intent;
-import com.google.api.services.fetch_as_google_pa.model.Operation;
-import com.google.api.services.fetch_as_google_pa.model.ReferencedResource;
+import com.google.api.services.fetchasgoogle_pa.FetchasgooglePa;
+import com.google.api.services.fetchasgoogle_pa.model.Apk;
+import com.google.api.services.fetchasgoogle_pa.model.ApkDataRef;
+import com.google.api.services.fetchasgoogle_pa.model.ApkHolder;
+import com.google.api.services.fetchasgoogle_pa.model.AppIndexingApiData;
+import com.google.api.services.fetchasgoogle_pa.model.FetchRequest;
+import com.google.api.services.fetchasgoogle_pa.model.FetchResponse;
+import com.google.api.services.fetchasgoogle_pa.model.Intent;
+import com.google.api.services.fetchasgoogle_pa.model.Operation;
+import com.google.api.services.fetchasgoogle_pa.model.ReferencedResource;
 import com.google.gct.login.CredentialedUser;
 import com.google.gct.login.GoogleLogin;
-import com.intellij.openapi.project.Project;
-import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -55,7 +54,7 @@ public final class FetchAsGoogleClient {
   private static final NetHttpTransport httpTransport = new NetHttpTransport();
   private static final JsonFactory jsonFactory = new JacksonFactory();
   private static final String SERVER_PATH = "";
-  private static final String ROOT_URL = "https://test-fetch-as-google-pa.sandbox.googleapis.com"; //dev
+  private static final String ROOT_URL = "https://fetchasgoogle-pa.googleapis.com";
 
   private static final String MIME_TYPE = "application/vnd.android.package-archive";
   private static final int CHUNK_SIZE = 1024;
@@ -66,37 +65,43 @@ public final class FetchAsGoogleClient {
   private static final String URL_TYPE =
     "type.googleapis.com/google.internal.fetchasgoogle.v1.FetchResponse";
   private static final String STATUS_KEY = "status";
+  private static final String APP_INDEXING_API_DATA_KEY = "appIndexingApiData";
+  private static final String APP_URI_KEY = "appUri";
+  private static final String WEB_URL_KEY = "webUrl";
+  private static final String TITLE_KEY = "title";
+  private static final String DESCRIPTION_KEY = "description";
   private static final String SCREENSHOT_DATA_KEY = "screenshotData";
   private static final String REFERENCED_RESOURCE_KEY = "referencedResource";
   private static final String REQUEST_KEY = "request";
   private static final String RESPONSE_KEY = "response";
   private static final String FETCH_STATUS_KEY = "fetchStatus";
   private static final String OK_STATUS = "OK";
-  private static final String PENDING_STATUS = "PENDING";
   private static final int FETCH_TIME_INTERVAL_IN_MS = 5000;
 
-  private FetchAsGooglePa myStub;
+  @NotNull
+  private FetchasgooglePa myStub;
 
+  @NotNull
   public static FetchAsGoogleClient createInstance() throws FetchAsGoogleException {
-    FetchAsGooglePa stub = createStub();
+    FetchasgooglePa stub = createStub();
     if (stub == null) {
       throw new FetchAsGoogleException(
-          "Could not find user credentials", FetchAsGoogleException.ErrorCode.NO_CREDENTIAL);
+        "Could not find user credentials", FetchAsGoogleException.ErrorCode.NO_CREDENTIAL);
     }
     return new FetchAsGoogleClient(stub);
   }
 
-  private FetchAsGoogleClient(FetchAsGooglePa stub) {
+  private FetchAsGoogleClient(@NotNull FetchasgooglePa stub) {
     myStub = stub;
   }
 
   @Nullable
-  private static FetchAsGooglePa createStub() {
+  private static FetchasgooglePa createStub() {
     CredentialedUser user = GoogleLogin.getInstance().getActiveUser();
     if (user != null) {
-      return new FetchAsGooglePa.Builder(httpTransport, jsonFactory,
-          new FetchAsGoogleHttpRequestInitializer(user.getCredential()))
-              .setServicePath(SERVER_PATH).setRootUrl(ROOT_URL).build();
+      return new FetchasgooglePa.Builder(httpTransport, jsonFactory,
+                                         new FetchAsGoogleHttpRequestInitializer(user.getCredential()))
+        .setServicePath(SERVER_PATH).setRootUrl(ROOT_URL).build();
     }
     return null;
   }
@@ -110,18 +115,18 @@ public final class FetchAsGoogleClient {
    */
   @NotNull
   public ApkHolder uploadApk(@NotNull String packageId, @NotNull File apkFile)
-      throws FetchAsGoogleException, IOException {
+    throws FetchAsGoogleException, IOException {
     ApkDataRef apkDataRef = myStub.apks().startUpload().execute();
 
-    FetchAsGooglePa.Media.Upload upload = myStub.media()
-        .upload(apkDataRef.getResourceName(), null, new FileContent(MIME_TYPE, apkFile));
+    FetchasgooglePa.Media.Upload upload = myStub.media()
+      .upload(apkDataRef.getResourceName(), null, new FileContent(MIME_TYPE, apkFile));
     upload.getMediaHttpUploader().setDirectUploadEnabled(true);
     upload.getMediaHttpUploader().setChunkSize(CHUNK_SIZE * KB);
 
     HttpResponse response = upload.executeUnparsed();
     if (response.getStatusCode() != 200) {
       throw new FetchAsGoogleException(
-          "Failed to upload Apk: " + response, FetchAsGoogleException.ErrorCode.SERVER_ERROR);
+        "Failed to upload Apk: " + response, FetchAsGoogleException.ErrorCode.UPLOAD_ERROR);
     }
 
     Apk feagApk = new Apk().setPackageId(packageId).setSource(UPLOAD_SOURCE);
@@ -135,28 +140,28 @@ public final class FetchAsGoogleClient {
    * @param apkHolder ApkHolder returned by FetchAsGoogleClient#uploadApk.
    */
   @NotNull
-  public FetchResponse fetchAsGoogle(@NotNull String deepLink, @NotNull ApkHolder apkHolder)
-      throws FetchAsGoogleException, IOException, InterruptedException {
-    Operation startFetchResult = startFetch(deepLink, apkHolder);
+  public FetchResponse fetchAsGoogle(@NotNull String deepLink, @NotNull ApkHolder apkHolder, @NotNull String language)
+    throws FetchAsGoogleException, IOException, InterruptedException {
+    Operation startFetchResult = startFetch(deepLink, apkHolder, language);
     if (startFetchResult == null) {
       throw new FetchAsGoogleException(
-          "Operation failed with an empty response", FetchAsGoogleException.ErrorCode.SERVER_ERROR);
+        "Operation failed with an empty response", FetchAsGoogleException.ErrorCode.FETCH_ERROR);
     }
 
     Operation result = null;
     String fetchToken = startFetchResult.getName();
     if (fetchToken == null || fetchToken.isEmpty()) {
       throw new FetchAsGoogleException(
-          "No fetch token returned", FetchAsGoogleException.ErrorCode.SERVER_ERROR);
+        "No fetch token returned", FetchAsGoogleException.ErrorCode.FETCH_ERROR);
     }
 
     do {
       Thread.sleep(FETCH_TIME_INTERVAL_IN_MS);
       result = getFetchResult(fetchToken);
       if (result == null) {
-          throw new FetchAsGoogleException(
-              "Operation failed with an empty response",
-              FetchAsGoogleException.ErrorCode.SERVER_ERROR);
+        throw new FetchAsGoogleException(
+          "Operation failed with an empty response",
+          FetchAsGoogleException.ErrorCode.FETCH_ERROR);
       }
       if (result.getDone() == null || !result.getDone()) {
         // Still pending of result, continue.
@@ -165,37 +170,46 @@ public final class FetchAsGoogleClient {
 
       if (result.getError() != null) {
         throw new FetchAsGoogleException(
-            "Operation failed with error status: " + result.getError(),
-            FetchAsGoogleException.ErrorCode.GENERIC_ERROR);
+          "Operation failed with error status: " + result.getError(),
+          FetchAsGoogleException.ErrorCode.FETCH_ERROR);
       }
       if (result.getResponse() == null) {
         throw new FetchAsGoogleException(
-            "Operation failed with an empty response", FetchAsGoogleException.ErrorCode.SERVER_ERROR);
+          "Operation failed with an empty response", FetchAsGoogleException.ErrorCode.FETCH_ERROR);
       }
       if (!result.getResponse().get(URL_TYPE_KEY).equals(URL_TYPE)) {
         throw new FetchAsGoogleException(
-            "Operation response contains unexpected type: " + result.getResponse().get(URL_TYPE_KEY),
-            FetchAsGoogleException.ErrorCode.SERVER_ERROR);
+          "Operation response contains unexpected type: " + result.getResponse().get(URL_TYPE_KEY),
+          FetchAsGoogleException.ErrorCode.FETCH_ERROR);
       }
       if (result.getResponse().get(STATUS_KEY) == null) {
         throw new FetchAsGoogleException(
-            "Operation failed with an empty status", FetchAsGoogleException.ErrorCode.SERVER_ERROR);
+          "Operation failed with an empty status", FetchAsGoogleException.ErrorCode.FETCH_ERROR);
       }
       if (!result.getResponse().get(STATUS_KEY).equals(OK_STATUS)) {
         throw new FetchAsGoogleException(
-            "Operation failed with error status: " + result.getResponse().get(STATUS_KEY),
-            FetchAsGoogleException.ErrorCode.GENERIC_ERROR);
+          "Operation failed with error status: " + result.getResponse().get(STATUS_KEY),
+          FetchAsGoogleException.ErrorCode.FETCH_ERROR);
       }
     } while (result.getDone() == null || !result.getDone());
     return constructFetchResponse(result.getResponse());
   }
 
   @NotNull
-  private FetchResponse constructFetchResponse(Map<String,Object> map) {
+  private static FetchResponse constructFetchResponse(Map<String,Object> map) {
     FetchResponse response = new FetchResponse();
     response.setStatus((String)map.get(STATUS_KEY));
     if (map.get(SCREENSHOT_DATA_KEY) != null) {
       response.setScreenshotData((String)map.get(SCREENSHOT_DATA_KEY));
+    }
+    if (map.get(APP_INDEXING_API_DATA_KEY) != null) {
+      AppIndexingApiData data = new AppIndexingApiData();
+      Map<String, Object> dataMap = (Map<String, Object>)map.get(APP_INDEXING_API_DATA_KEY);
+      data.setAppUri((String)dataMap.get(APP_URI_KEY));
+      data.setWebUrl((String)dataMap.get(WEB_URL_KEY));
+      data.setTitle((String)dataMap.get(TITLE_KEY));
+      data.setDescription((String)dataMap.get(DESCRIPTION_KEY));
+      response.setAppIndexingApiData(data);
     }
     List<Map<String, Object>> referencedResource =
       (List<Map<String, Object>>) map.get(REFERENCED_RESOURCE_KEY);
@@ -207,32 +221,33 @@ public final class FetchAsGoogleClient {
             .setRequest((String)resource.get(REQUEST_KEY))
             .setResponse((String)resource.get(RESPONSE_KEY)));
       }
+      response.setReferencedResource(resources);
     }
     return response;
   }
 
-  private Operation startFetch(String deepLink, ApkHolder apkHolder) throws IOException {
+  private Operation startFetch(String deepLink, ApkHolder apkHolder, String language) throws IOException {
     FetchRequest request = new FetchRequest()
       .setPackageId(apkHolder.getApk().getPackageId())
       .setApkId(apkHolder.getApk().getApkId())
       .setIntent(new Intent().setUri(deepLink))
-      .setSource(UPLOAD_SOURCE);
-    //TODO: Think about how to get language for request.
+      .setSource(UPLOAD_SOURCE)
+      .setLanguage(language);
 
-    FetchAsGooglePa.Apks.Fetch fetch = createStub().apks().fetch(request);
+    FetchasgooglePa.Apks.Fetch fetch = myStub.apks().fetch(request);
     return fetch.execute();
   }
 
   private Operation getFetchResult(String fetchToken) throws IOException {
-    FetchAsGooglePa.Operations.Get get = createStub().operations().get(fetchToken);
+    FetchasgooglePa.Operations.Get get = myStub.operations().get(fetchToken);
     return get.execute();
   }
 
   public static class FetchAsGoogleException extends Exception {
     public enum ErrorCode {
       NO_CREDENTIAL,
-      SERVER_ERROR, // Error due to server
-      GENERIC_ERROR // Error due to client
+      UPLOAD_ERROR, // Error happen in uploading
+      FETCH_ERROR, // Error happen in fetching
     }
     @NotNull ErrorCode myErrorCode;
 
@@ -241,6 +256,7 @@ public final class FetchAsGoogleClient {
       myErrorCode = code;
     }
 
+    @NotNull
     public ErrorCode getErrorCode() {
       return myErrorCode;
     }
@@ -265,3 +281,4 @@ public final class FetchAsGoogleClient {
     }
   }
 }
+

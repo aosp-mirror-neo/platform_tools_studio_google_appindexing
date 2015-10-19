@@ -1,0 +1,294 @@
+/*
+ * Copyright (C) 2015 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.google.appindexing.fetchasgoogle;
+
+import com.android.SdkConstants;
+import com.android.build.OutputFile;
+import com.android.builder.model.AndroidArtifact;
+import com.android.builder.model.AndroidArtifactOutput;
+import com.android.tools.idea.gradle.AndroidGradleModel;
+import com.android.tools.idea.gradle.GradleSyncState;
+import com.android.tools.idea.gradle.invoker.GradleInvocationResult;
+import com.android.tools.idea.gradle.invoker.GradleInvoker;
+import com.android.tools.idea.gradle.project.GradleProjectImporter;
+import com.android.tools.idea.gradle.project.GradleSyncListener;
+import com.google.api.services.fetchasgoogle_pa.model.ApkHolder;
+import com.google.api.services.fetchasgoogle_pa.model.FetchResponse;
+import com.google.appindexing.editor.AppIndexingVirtualFile;
+import com.google.appindexing.fetchasgoogle.FetchAsGoogleClient.FetchAsGoogleException;
+import com.google.appindexing.util.ManifestUtils;
+import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.application.ModalityState;
+import com.intellij.openapi.diagnostic.Logger;
+import com.intellij.openapi.fileEditor.FileEditorManager;
+import com.intellij.openapi.module.Module;
+import com.intellij.openapi.project.Project;
+import com.intellij.psi.xml.XmlFile;
+import com.intellij.psi.xml.XmlTag;
+import com.intellij.util.ThreeState;
+import com.intellij.util.concurrency.Semaphore;
+import org.jetbrains.android.facet.AndroidFacet;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import javax.swing.SwingUtilities;
+import java.io.File;
+import java.io.IOException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * A runnable task which execute a Fetch as Google request, including building apk, uploading and fetching result.
+ */
+public class FetchAsGoogleTask implements Runnable {
+
+  private static final String ERR_MSG_BUILD_FAIL = "Build APK fail.";
+  private static final String ERR_MSG_NO_LOGIN = "Please sign in.";
+  private static final String ERR_MSG_UPLOAD_FAIL = "Upload APK fail.";
+  private static final String ERR_MSG_FETCH_FAIL = "Fetch App Indexing result fail.";
+  private static final Logger logger = Logger.getInstance(FetchAsGoogleTask.class);
+
+  private Status myStatus = Status.NOT_STARTED;
+  private ErrorCode myErrorCode;
+  private Project myProject;
+  private Module myModule;
+  private String myDeepLink;
+  private String myLanguage;
+  private AppIndexingVirtualFile myVirtualFile;
+  private String myErrorMessage;
+  private FetchAsGoogleClient myFetchAsGoogleClient;
+  private ApkHolder myApkHolder;
+  private FetchResponse myFetchResponse;
+
+  public enum Status {
+    NOT_STARTED,
+    BUILDING_APK, // Building the apk
+    UPLOADING_APK, // Uploading the apk to backend server.
+    FETCHING_RESULT, // Waiting the result.
+    SUCCESS,
+    FAIL
+  }
+
+  public enum ErrorCode {
+    UNKNOWN,
+    BUILD_APK_FAILED,
+    UPLOAD_APK_FAILED,
+    FETCH_RESULT_FAILED,
+    NEED_SIGNIN,
+    NETWORK_ERROR
+  }
+
+  public FetchAsGoogleTask(@NotNull Project project, @NotNull Module module, @NotNull String deepLink, @NotNull String language) {
+    myProject = project;
+    myModule = module;
+    myDeepLink = deepLink;
+    myLanguage = language;
+  }
+
+  @NotNull
+  public Status getStatus() {
+    return myStatus;
+  }
+
+  @NotNull
+  public ErrorCode getErrorCode() {
+    return myErrorCode;
+  }
+
+  public FetchResponse getFetchResponse() {
+    return myFetchResponse;
+  }
+
+  private void changeStatus(@NotNull Status newStatus) {
+    changeStatus(newStatus, null);
+  }
+
+  private void changeStatus(@NotNull Status newStatus, @Nullable ErrorCode errorCode) {
+    myStatus = newStatus;
+    if (errorCode != null) {
+      myErrorCode = errorCode;
+    }
+    ApplicationManager.getApplication().invokeAndWait(new Runnable() {
+      @Override
+      public void run() {
+        myVirtualFile.fireContentChange();
+      }
+    }, ModalityState.any());
+  }
+
+  @NotNull
+  private ErrorCode getMappingErrorCode(FetchAsGoogleException e) {
+    switch (e.getErrorCode()) {
+      case UPLOAD_ERROR: return ErrorCode.UPLOAD_APK_FAILED;
+      case FETCH_ERROR: return ErrorCode.FETCH_RESULT_FAILED;
+      case NO_CREDENTIAL: return ErrorCode.NEED_SIGNIN;
+      default: return ErrorCode.BUILD_APK_FAILED.UNKNOWN;
+    }
+  }
+
+  @Override
+  public void run() {
+    myVirtualFile = new AppIndexingVirtualFile(myDeepLink, this);
+    ApplicationManager.getApplication().invokeAndWait(new Runnable() {
+      @Override
+      public void run() {
+        FileEditorManager fileEditorManager = FileEditorManager.getInstance(myProject);
+        fileEditorManager.openFile(myVirtualFile, true);
+      }
+    }, ModalityState.any());
+
+    changeStatus(Status.BUILDING_APK);
+    if (!buildApk()) {
+      changeStatus(Status.FAIL, ErrorCode.BUILD_APK_FAILED);
+      return;
+    }
+
+    try {
+      myFetchAsGoogleClient = FetchAsGoogleClient.createInstance();
+
+      changeStatus(Status.UPLOADING_APK);
+      if (!uploadApkIfNeeded()) {
+        changeStatus(Status.FAIL, ErrorCode.UPLOAD_APK_FAILED);
+        return;
+      }
+
+      changeStatus(Status.FETCHING_RESULT);
+      myFetchResponse = myFetchAsGoogleClient.fetchAsGoogle(myDeepLink, myApkHolder, myLanguage);
+
+      changeStatus(Status.SUCCESS);
+    } catch (FetchAsGoogleException e) {
+      changeStatus(Status.FAIL, getMappingErrorCode(e));
+      logger.warn(e);
+    } catch (IOException ex) {
+      changeStatus(Status.FAIL, ErrorCode.NETWORK_ERROR);
+      logger.warn(ex);
+    } catch (Exception exx) {
+      changeStatus(Status.FAIL, ErrorCode.UNKNOWN);
+      logger.warn(exx);
+    }
+  }
+
+  private boolean buildApk() {
+    // We reference the code in MakeBeforeRunTaskProvider#executeTask to write this method.
+    final AtomicBoolean success = new AtomicBoolean();
+    try {
+      final Semaphore done = new Semaphore();
+      done.down();
+
+      final AtomicReference<String> errorMsgRef = new AtomicReference<String>();
+
+      // If the model needs a sync, we need to sync "synchronously" before running.
+      // See: https://code.google.com/p/android/issues/detail?id=70718
+      GradleSyncState syncState = GradleSyncState.getInstance(myProject);
+      if (syncState.isSyncNeeded() != ThreeState.NO) {
+        GradleProjectImporter.getInstance().syncProjectSynchronously(myProject, false, new GradleSyncListener.Adapter() {
+          @Override
+          public void syncFailed(@NotNull Project project, @NotNull String errorMessage) {
+            errorMsgRef.set(errorMessage);
+          }
+        });
+      }
+
+      String errorMsg = errorMsgRef.get();
+      if (errorMsg != null) {
+        // Sync failed. There is no point on continuing, because most likely the model is either not there, or has stale information,
+        // including the path of the APK.
+        logger.warn("Unable to launch task. Project sync failed with message: " + errorMsg);
+        return false;
+      }
+
+      final GradleInvoker gradleInvoker = GradleInvoker.getInstance(myProject);
+      final GradleInvoker.AfterGradleInvocationTask afterTask = new GradleInvoker.AfterGradleInvocationTask() {
+        @Override
+        public void execute(@NotNull GradleInvocationResult result) {
+          success.set(result.isBuildSuccessful());
+          gradleInvoker.removeAfterGradleInvocationTask(this);
+          done.up();
+        }
+      };
+
+      if (myProject.isDisposed()) {
+        done.up();
+      }
+      else {
+        // To ensure that the "Run Configuration" waits for the Gradle tasks to be executed, we use SwingUtilities.invokeAndWait. I tried
+        // using Application.invokeAndWait but it never worked. IDEA also uses SwingUtilities in this scenario (see CompileStepBeforeRun.)
+        SwingUtilities.invokeAndWait(new Runnable() {
+          @Override
+          public void run() {
+            gradleInvoker.addAfterGradleInvocationTask(afterTask);
+            gradleInvoker.assemble(new Module[]{myModule}, GradleInvoker.TestCompileType.NONE);
+          }
+        });
+        done.waitFor();
+      }
+    }
+    catch (Throwable t) {
+      return false;
+    }
+    return success.get();
+  }
+
+  private boolean uploadApkIfNeeded() throws FetchAsGoogleException, IOException {
+    File apkFile = null;
+    AndroidFacet facet = AndroidFacet.getInstance(myModule);
+    if (facet != null) {
+      AndroidGradleModel model = AndroidGradleModel.get(facet);
+      if (model != null) {
+        AndroidArtifact artifact = model.getMainArtifact();
+        for (AndroidArtifactOutput output : artifact.getOutputs()) {
+          OutputFile file = output.getMainOutputFile();
+          apkFile = file.getOutputFile();
+        }
+      }
+    }
+    if (apkFile == null || !apkFile.exists()) {
+      return false;
+    }
+
+    final AtomicReference<String> packageId = new AtomicReference<String>();
+    ApplicationManager.getApplication().invokeAndWait(new Runnable() {
+      @Override
+      public void run() {
+        XmlFile manifestFile = ManifestUtils.getAndroidManifestPsi(myModule);
+        if (manifestFile != null) {
+          XmlTag rootTag = manifestFile.getRootTag();
+          if (rootTag != null) {
+            packageId.set(rootTag.getAttributeValue(SdkConstants.ATTR_PACKAGE));
+          }
+        }
+      }
+    }, ModalityState.any());
+    if (packageId.get() == null || packageId.get().isEmpty()) {
+      return false;
+    }
+
+    byte[] apkHash = UploadedApkManager.hashApk(apkFile);
+    if (apkHash == null) {
+      logger.warn("Couldn't get apk file hash");
+      return false;
+    }
+
+    myApkHolder = UploadedApkManager.INSTANCE.getApkHolder(apkHash);
+    if (myApkHolder == null) {
+      // Null means that the apk haven't been uploaded previously.
+      myApkHolder = myFetchAsGoogleClient.uploadApk(packageId.get(), apkFile);
+      UploadedApkManager.INSTANCE.addUploadedApk(apkHash, myApkHolder);
+    }
+    return true;
+  }
+}
+
