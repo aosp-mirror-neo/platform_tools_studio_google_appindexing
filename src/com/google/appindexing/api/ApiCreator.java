@@ -205,6 +205,12 @@ public final class ApiCreator {
     myImportClasses.put(CLASS_GOOGLE_API_CLIENT, CLASS_GOOGLE_API_CLIENT_FULL);
   }
 
+  @VisibleForTesting
+  void setGmsLibVersion(@Nullable String version) {
+    myHighestGmsLibVersion = version;
+    myAppIndexingLibVersion = version;
+  }
+
   /**
    * If the current caret's position is eligible for creating App Indexing API code,
    * i.e. the caret is inside an 'Activity' class
