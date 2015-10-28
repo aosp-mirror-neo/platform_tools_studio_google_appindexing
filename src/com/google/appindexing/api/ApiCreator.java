@@ -452,13 +452,39 @@ public final class ApiCreator {
       // so "shortenClassReferences" cannot be used.
       for (Map.Entry<String, String> className : myImportClasses.entrySet()) {
         if (!ImportUtils.hasOnDemandImportConflict(className.getValue(), myActivity) &&
-            !ImportUtils.hasExactImportConflict(className.getValue(), (PsiJavaFile)myFile)) {
+            !hasExactImportConflict(className.getValue(), (PsiJavaFile)myFile)) {
           insertSingleImportIfNeeded(className.getValue());
           className.setValue(className.getKey());
         }
       }
     }
   }
+
+  // Copied from ImportUtils - where it was made private in 1.5 so we can't call it directly.
+  private static boolean hasExactImportConflict(String fqName, PsiJavaFile file) {
+    final PsiImportList imports = file.getImportList();
+    if (imports == null) {
+      return false;
+    }
+    final PsiImportStatement[] importStatements = imports.getImportStatements();
+    final int lastDotIndex = fqName.lastIndexOf((int)'.');
+    final String shortName = fqName.substring(lastDotIndex + 1);
+    final String dottedShortName = '.' + shortName;
+    for (final PsiImportStatement importStatement : importStatements) {
+      if (importStatement.isOnDemand()) {
+        continue;
+      }
+      final String importName = importStatement.getQualifiedName();
+      if (importName == null) {
+        return false;
+      }
+      if (!importName.equals(fqName) && importName.endsWith(dottedShortName)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
 
   /**
    * Searches App Indexing API call in onStart & onStop.
