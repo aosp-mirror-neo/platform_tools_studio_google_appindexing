@@ -16,6 +16,7 @@
 package com.google.appindexing.fetchasgoogle;
 
 import com.android.SdkConstants;
+import com.android.annotations.VisibleForTesting;
 import com.android.build.OutputFile;
 import com.android.builder.model.AndroidArtifact;
 import com.android.builder.model.AndroidArtifactOutput;
@@ -61,7 +62,6 @@ public class FetchAsGoogleTask implements Runnable {
   private Status myStatus = Status.NOT_STARTED;
   private ErrorCode myErrorCode;
   private Project myProject;
-  private Module myModule;
   private String myDeepLink;
   private SupportedLanguage.Language myLanguage;
   private AppIndexingVirtualFile myVirtualFile;
@@ -69,6 +69,8 @@ public class FetchAsGoogleTask implements Runnable {
   private ApkHolder myApkHolder;
   private FetchResponse myFetchResponse;
   private Date myCreatedTime;
+  private UploadedApkManager myUploadedApkManager;
+  private Helper myHelper;
 
   public enum Status {
     NOT_STARTED,
@@ -89,15 +91,24 @@ public class FetchAsGoogleTask implements Runnable {
     INTENT_URL_NOT_SUPPORTED,
   }
 
-  public FetchAsGoogleTask(@NotNull Project project,
-                           @NotNull Module module,
-                           @NotNull String deepLink,
-                           @NotNull SupportedLanguage.Language language) {
+  static public FetchAsGoogleTask createFetchAsGoogleTask(
+    @NotNull Project project, @NotNull Module module, @NotNull String deepLink, @NotNull SupportedLanguage.Language language)
+    throws FetchAsGoogleException {
+    return new FetchAsGoogleTask(
+      project, deepLink, language, FetchAsGoogleClient.createInstance(), UploadedApkManager.INSTANCE, new Helper(project, module));
+  }
+
+  @VisibleForTesting
+  FetchAsGoogleTask(@NotNull Project project, @NotNull String deepLink, @NotNull SupportedLanguage.Language language,
+                    @NotNull FetchAsGoogleClient fetchAsGoogleClient, @NotNull UploadedApkManager uploadedApkManager,
+                    @NotNull Helper helper) {
     myProject = project;
-    myModule = module;
     myDeepLink = deepLink;
     myLanguage = language;
     myCreatedTime = new Date();
+    myFetchAsGoogleClient = fetchAsGoogleClient;
+    myUploadedApkManager = uploadedApkManager;
+    myHelper = helper;
   }
 
   @NotNull
@@ -164,14 +175,12 @@ public class FetchAsGoogleTask implements Runnable {
     }, ModalityState.any());
 
     changeStatus(Status.BUILDING_APK);
-    if (!buildApk()) {
+    if (!myHelper.buildApk()) {
       changeStatus(Status.FAIL, ErrorCode.BUILD_APK_FAILED);
       return;
     }
 
     try {
-      myFetchAsGoogleClient = FetchAsGoogleClient.createInstance();
-
       changeStatus(Status.UPLOADING_APK);
       if (!uploadApkIfNeeded()) {
         changeStatus(Status.FAIL, ErrorCode.UPLOAD_APK_FAILED);
@@ -194,114 +203,143 @@ public class FetchAsGoogleTask implements Runnable {
     }
   }
 
-  private boolean buildApk() {
-    // We reference the code in MakeBeforeRunTaskProvider#executeTask to write this method.
-    final AtomicBoolean success = new AtomicBoolean();
-    try {
-      final Semaphore done = new Semaphore();
-      done.down();
-
-      final AtomicReference<String> errorMsgRef = new AtomicReference<String>();
-
-      // If the model needs a sync, we need to sync "synchronously" before running.
-      // See: https://code.google.com/p/android/issues/detail?id=70718
-      GradleSyncState syncState = GradleSyncState.getInstance(myProject);
-      if (syncState.isSyncNeeded() != ThreeState.NO) {
-        GradleProjectImporter.getInstance().syncProjectSynchronously(myProject, false, new GradleSyncListener.Adapter() {
-          @Override
-          public void syncFailed(@NotNull Project project, @NotNull String errorMessage) {
-            errorMsgRef.set(errorMessage);
-          }
-        });
-      }
-
-      String errorMsg = errorMsgRef.get();
-      if (errorMsg != null) {
-        // Sync failed. There is no point on continuing, because most likely the model is either not there, or has stale information,
-        // including the path of the APK.
-        logger.warn("Unable to launch task. Project sync failed with message: " + errorMsg);
-        return false;
-      }
-
-      final GradleInvoker gradleInvoker = GradleInvoker.getInstance(myProject);
-      final GradleInvoker.AfterGradleInvocationTask afterTask = new GradleInvoker.AfterGradleInvocationTask() {
-        @Override
-        public void execute(@NotNull GradleInvocationResult result) {
-          success.set(result.isBuildSuccessful());
-          gradleInvoker.removeAfterGradleInvocationTask(this);
-          done.up();
-        }
-      };
-
-      if (myProject.isDisposed()) {
-        done.up();
-      }
-      else {
-        // To ensure that the "Run Configuration" waits for the Gradle tasks to be executed, we use SwingUtilities.invokeAndWait. I tried
-        // using Application.invokeAndWait but it never worked. IDEA also uses SwingUtilities in this scenario (see CompileStepBeforeRun.)
-        SwingUtilities.invokeAndWait(new Runnable() {
-          @Override
-          public void run() {
-            gradleInvoker.addAfterGradleInvocationTask(afterTask);
-            gradleInvoker.assemble(new Module[]{myModule}, GradleInvoker.TestCompileType.NONE);
-          }
-        });
-        done.waitFor();
-      }
-    }
-    catch (Throwable t) {
-      return false;
-    }
-    return success.get();
-  }
-
   private boolean uploadApkIfNeeded() throws FetchAsGoogleException, IOException {
-    File apkFile = null;
-    AndroidFacet facet = AndroidFacet.getInstance(myModule);
-    if (facet != null) {
-      AndroidGradleModel model = AndroidGradleModel.get(facet);
-      if (model != null) {
-        AndroidArtifact artifact = model.getMainArtifact();
-        for (AndroidArtifactOutput output : artifact.getOutputs()) {
-          OutputFile file = output.getMainOutputFile();
-          apkFile = file.getOutputFile();
-        }
-      }
-    }
+    File apkFile = myHelper.getApkFile();
     if (apkFile == null || !apkFile.exists()) {
       return false;
     }
 
-    final AtomicReference<String> packageId = new AtomicReference<String>();
-    ApplicationManager.getApplication().invokeAndWait(new Runnable() {
-      @Override
-      public void run() {
-        XmlFile manifestFile = ManifestUtils.getAndroidManifestPsi(myModule);
-        if (manifestFile != null) {
-          XmlTag rootTag = manifestFile.getRootTag();
-          if (rootTag != null) {
-            packageId.set(rootTag.getAttributeValue(SdkConstants.ATTR_PACKAGE));
-          }
-        }
-      }
-    }, ModalityState.any());
-    if (packageId.get() == null || packageId.get().isEmpty()) {
+    String packageId = myHelper.getPackageId();
+    if (packageId == null || packageId.isEmpty()) {
       return false;
     }
 
-    byte[] apkHash = UploadedApkManager.hashApk(apkFile);
+    byte[] apkHash = myUploadedApkManager.hashApk(apkFile);
     if (apkHash == null) {
       logger.warn("Couldn't get apk file hash");
       return false;
     }
 
-    myApkHolder = UploadedApkManager.INSTANCE.getApkHolder(apkHash);
+    myApkHolder = myUploadedApkManager.getApkHolder(apkHash);
     if (myApkHolder == null) {
       // Null means that the apk haven't been uploaded previously.
-      myApkHolder = myFetchAsGoogleClient.uploadApk(packageId.get(), apkFile);
-      UploadedApkManager.INSTANCE.addUploadedApk(apkHash, myApkHolder);
+      myApkHolder = myFetchAsGoogleClient.uploadApk(packageId, apkFile);
+      myUploadedApkManager.addUploadedApk(apkHash, myApkHolder);
     }
     return true;
+  }
+
+  /**
+   * An helper class which wrap some logic. So we can mock them in test case.
+   */
+  static class Helper {
+    private Project myProject;
+    private Module myModule;
+    private static final Logger logger = Logger.getInstance(Helper.class);
+
+    public Helper(@NotNull Project project, @NotNull Module module) {
+      myProject = project;
+      myModule = module;
+    }
+
+    /**
+     * Builds the APK file, return whether the build is successful.
+     */
+    public boolean buildApk() {
+      // We reference the code in MakeBeforeRunTaskProvider#executeTask to write this method.
+      final AtomicBoolean success = new AtomicBoolean();
+      try {
+        final Semaphore done = new Semaphore();
+        done.down();
+
+        final AtomicReference<String> errorMsgRef = new AtomicReference<String>();
+
+        // If the model needs a sync, we need to sync "synchronously" before running.
+        // See: https://code.google.com/p/android/issues/detail?id=70718
+        GradleSyncState syncState = GradleSyncState.getInstance(myProject);
+        if (syncState.isSyncNeeded() != ThreeState.NO) {
+          GradleProjectImporter.getInstance().syncProjectSynchronously(myProject, false, new GradleSyncListener.Adapter() {
+            @Override
+            public void syncFailed(@NotNull Project project, @NotNull String errorMessage) {
+              errorMsgRef.set(errorMessage);
+            }
+          });
+        }
+
+        String errorMsg = errorMsgRef.get();
+        if (errorMsg != null) {
+          // Sync failed. There is no point on continuing, because most likely the model is either not there, or has stale information,
+          // including the path of the APK.
+          logger.warn("Unable to launch task. Project sync failed with message: " + errorMsg);
+          return false;
+        }
+
+        final GradleInvoker gradleInvoker = GradleInvoker.getInstance(myProject);
+        final GradleInvoker.AfterGradleInvocationTask afterTask = new GradleInvoker.AfterGradleInvocationTask() {
+          @Override
+          public void execute(@NotNull GradleInvocationResult result) {
+            success.set(result.isBuildSuccessful());
+            gradleInvoker.removeAfterGradleInvocationTask(this);
+            done.up();
+          }
+        };
+
+        if (myProject.isDisposed()) {
+          done.up();
+        }
+        else {
+          // To ensure that the "Run Configuration" waits for the Gradle tasks to be executed, we use SwingUtilities.invokeAndWait. I tried
+          // using Application.invokeAndWait but it never worked. IDEA also uses SwingUtilities in this scenario (see CompileStepBeforeRun.)
+          SwingUtilities.invokeAndWait(new Runnable() {
+            @Override
+            public void run() {
+              gradleInvoker.addAfterGradleInvocationTask(afterTask);
+              gradleInvoker.assemble(new Module[]{myModule}, GradleInvoker.TestCompileType.NONE);
+            }
+          });
+          done.waitFor();
+        }
+      }
+      catch (Throwable t) {
+        return false;
+      }
+      return success.get();
+    }
+
+    @Nullable
+    public File getApkFile() {
+      File apkFile = null;
+      AndroidFacet facet = AndroidFacet.getInstance(myModule);
+      if (facet != null) {
+        AndroidGradleModel model = AndroidGradleModel.get(facet);
+        if (model != null) {
+          AndroidArtifact artifact = model.getMainArtifact();
+          for (AndroidArtifactOutput output : artifact.getOutputs()) {
+            OutputFile file = output.getMainOutputFile();
+            apkFile = file.getOutputFile();
+          }
+        }
+      }
+      return apkFile;
+    }
+
+    @Nullable
+    public String getPackageId() {
+      final AtomicReference<String> packageId = new AtomicReference<String>();
+      ApplicationManager.getApplication().invokeAndWait(new Runnable() {
+        @Override
+        public void run() {
+          XmlFile manifestFile = ManifestUtils.getAndroidManifestPsi(myModule);
+          if (manifestFile != null) {
+            XmlTag rootTag = manifestFile.getRootTag();
+            if (rootTag != null) {
+              packageId.set(rootTag.getAttributeValue(SdkConstants.ATTR_PACKAGE));
+            }
+          }
+        }
+      }, ModalityState.any());
+      return packageId.get();
+    }
   }
 }
 

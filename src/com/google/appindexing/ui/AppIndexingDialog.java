@@ -19,9 +19,9 @@ import static com.google.appindexing.fetchasgoogle.SupportedLanguage.Language;
 
 import com.android.tools.idea.stats.UsageTracker;
 import com.google.api.client.util.Lists;
+import com.google.appindexing.fetchasgoogle.FetchAsGoogleClient;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleTask;
 import com.google.appindexing.fetchasgoogle.SupportedLanguage;
-import com.google.appindexing.icons.AppIndexingIcons;
 import com.google.appindexing.util.DeepLinkUtils;
 import com.google.appindexing.util.ManifestUtils;
 import com.google.gct.login.GoogleLogin;
@@ -71,7 +71,7 @@ public class AppIndexingDialog extends DialogWrapper {
   private static final String DEEP_LINK_NOT_SPECIFIED_WARNING = "URL not provided";
   private static final String LANGUAGE_NOT_SPECIFIED_WARNING = "Language not provided";
   private static final String NO_LOGIN_WARNING = "Sign in with your Google account to test App Indexing";
-  private static final Logger logger = Logger.getInstance(FetchAsGoogleTask.class);
+  private static final Logger getLog() { return Logger.getInstance(FetchAsGoogleTask.class); }
 
   private JComboBox myLanguageComboBox;
   private JPanel myPanel;
@@ -183,7 +183,7 @@ public class AppIndexingDialog extends DialogWrapper {
           });
         }
         catch (Exception ex) {
-          logger.warn("Login fail", ex);
+          getLog().warn("Login fail", ex);
         }
       }
     });
@@ -223,12 +223,18 @@ public class AppIndexingDialog extends DialogWrapper {
   @Override
   protected void doOKAction() {
     if (verifyInput()) {
-      UsageTracker.getInstance().trackEvent(
-        UsageTracker.CATEGORY_APP_INDEXING, UsageTracker.ACTION_APP_INDEXING_START_FEAG_TASK, null, null);
-      ApplicationManager.getApplication().executeOnPooledThread(
-        new FetchAsGoogleTask(myProject, myModules.getSelectedItem(), myDeepLinkInputField.getText(),
-                              (Language)myLanguageComboBox.getSelectedItem()));
-      super.doOKAction();
+      try {
+        FetchAsGoogleTask task =
+          FetchAsGoogleTask.createFetchAsGoogleTask(myProject, myModules.getSelectedItem(), myDeepLinkInputField.getText(),
+                                                    (Language) myLanguageComboBox.getSelectedItem());
+        UsageTracker.getInstance().trackEvent(
+          UsageTracker.CATEGORY_APP_INDEXING, UsageTracker.ACTION_APP_INDEXING_START_FEAG_TASK, null, null);
+        ApplicationManager.getApplication().executeOnPooledThread(task);
+        super.doOKAction();
+      } catch (FetchAsGoogleClient.FetchAsGoogleException ex) {
+        // This should happen very unlikely.
+        getLog().warn(ex);
+      }
     }
   }
 
@@ -244,6 +250,7 @@ public class AppIndexingDialog extends DialogWrapper {
       Desktop.getDesktop().browse(new URI("http://g.co/appindexing"));
     } catch (Exception e) {
       e.printStackTrace();
+      getLog().warn(e);
     }
   }
 

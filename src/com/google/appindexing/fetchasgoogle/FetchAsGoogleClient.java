@@ -50,7 +50,7 @@ import java.util.Map;
  * This will allow a developer to submit their APK to Google so they can get a report about how
  * Google sees and indexes it.
  */
-public final class FetchAsGoogleClient {
+public class FetchAsGoogleClient {
   private static final NetHttpTransport httpTransport = new NetHttpTransport();
   private static final JsonFactory jsonFactory = new JacksonFactory();
   private static final String SERVER_PATH = "";

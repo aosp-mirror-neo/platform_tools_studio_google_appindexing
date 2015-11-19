@@ -22,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.math.BigInteger;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
@@ -41,10 +42,11 @@ public class UploadedApkManager {
    * Hashes the apk file content to a byte array with MD5 hash algorithm.
    * Return null if unable to read the file.
    */
-  static public byte[] hashApk(@NotNull File apkFile) {
+  public byte[] hashApk(@NotNull File apkFile) {
+    DigestInputStream dis = null;
     try {
       MessageDigest md = MessageDigest.getInstance("MD5");
-      DigestInputStream dis = new DigestInputStream(new FileInputStream(apkFile), md);
+      dis = new DigestInputStream(new FileInputStream(apkFile), md);
       byte[] buffer = new byte[256];
       int bytesReaded;
       do {
@@ -54,6 +56,14 @@ public class UploadedApkManager {
       return md.digest();
     } catch (Exception e) {
       return null;
+    } finally {
+      if (dis != null) {
+        try {
+          dis.close();
+        } catch (IOException ex) {
+          ex.printStackTrace();
+        }
+      }
     }
   }
 
