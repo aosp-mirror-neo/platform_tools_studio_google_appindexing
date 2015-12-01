@@ -15,24 +15,22 @@
  */
 package com.google.appindexing.api;
 
+import com.android.SdkConstants;
 import com.android.annotations.VisibleForTesting;
 import com.android.builder.model.AndroidArtifact;
 import com.android.builder.model.AndroidLibrary;
 import com.android.builder.model.MavenCoordinates;
 import com.android.ide.common.repository.GradleCoordinate;
 import com.android.tools.idea.gradle.AndroidGradleModel;
-import com.android.tools.idea.gradle.dsl.dependencies.Dependencies;
-import com.android.tools.idea.gradle.dsl.dependencies.ExternalDependencySpec;
-import com.android.tools.idea.gradle.dsl.dependencies.external.ExternalDependency;
 import com.android.tools.idea.gradle.dsl.model.GradleBuildModel;
+import com.android.tools.idea.gradle.dsl.model.dependencies.ArtifactDependencyModel;
+import com.android.tools.idea.gradle.dsl.model.dependencies.ArtifactDependencySpec;
+import com.android.tools.idea.gradle.dsl.model.dependencies.DependenciesModel;
+import com.android.tools.idea.gradle.project.GradleProjectImporter;
 import com.google.appindexing.util.DeepLinkUtils;
 import com.google.appindexing.util.ManifestUtils;
 import com.google.common.base.CharMatcher;
-import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
-
-import com.android.SdkConstants;
-import com.android.tools.idea.gradle.project.GradleProjectImporter;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.intellij.ide.highlighter.JavaFileType;
@@ -53,7 +51,6 @@ import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.psi.xml.XmlComment;
 import com.intellij.psi.xml.XmlFile;
 import com.intellij.psi.xml.XmlTag;
-
 import com.siyeh.ig.psiutils.ImportUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -63,7 +60,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static com.android.tools.idea.gradle.dsl.dependencies.CommonConfigurationNames.COMPILE;
+import static com.android.tools.idea.gradle.dsl.model.dependencies.CommonConfigurationNames.COMPILE;
 
 /**
  * A class for detecting the situation where developers need App Indexing API code and inserting
@@ -315,7 +312,7 @@ public final class ApiCreator {
     if (buildModel == null) {
       throw new ApiCreatorException("Build model not found.");
     }
-    Dependencies dependencies = buildModel.dependencies();
+    DependenciesModel dependencies = buildModel.dependencies(true);
     String versionToUse = MINIMUM_VERSION;
     if (myHighestGmsLibVersion != null && compareVersion(myHighestGmsLibVersion, MINIMUM_VERSION) > 0) {
       versionToUse = myHighestGmsLibVersion;
@@ -323,20 +320,20 @@ public final class ApiCreator {
 
     boolean gradleChange = false;
     if (myAppIndexingLibVersion == null) {
-      ExternalDependencySpec newDependency = new ExternalDependencySpec(COMPILE_APPINDEXING, COMPILE_GMS_GROUP, versionToUse);
-      dependencies = buildModel.dependencies();
-      dependencies.add(COMPILE, newDependency);
-      dependencies.applyChanges();
+      ArtifactDependencySpec newDependency = new ArtifactDependencySpec(COMPILE_APPINDEXING, COMPILE_GMS_GROUP, versionToUse);
+      dependencies = buildModel.dependencies(true);
+      dependencies.addArtifact(COMPILE, newDependency);
+      buildModel.applyChanges();
       gradleChange = true;
     }
 
     if (myHighestGmsLibVersion != null && compareVersion(myHighestGmsLibVersion, versionToUse) < 0) {
-      ImmutableList<ExternalDependency> dependencyList = dependencies.external();
-      for (ExternalDependency dependency : dependencyList) {
+      List<ArtifactDependencyModel> dependencyList = dependencies.artifacts();
+      for (ArtifactDependencyModel dependency : dependencyList) {
         String group = dependency.group();
         if (group != null && group.equals(COMPILE_GMS_GROUP)) {
-          dependency.version(versionToUse);
-          dependency.applyChanges();
+          dependency.setVersion(versionToUse);
+          buildModel.applyChanges();
           gradleChange = true;
         }
       }
