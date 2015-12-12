@@ -312,7 +312,7 @@ public final class ApiCreator {
     if (buildModel == null) {
       throw new ApiCreatorException("Build model not found.");
     }
-    DependenciesModel dependencies = buildModel.dependencies(true);
+    DependenciesModel dependencies = buildModel.dependencies();
     String versionToUse = MINIMUM_VERSION;
     if (myHighestGmsLibVersion != null && compareVersion(myHighestGmsLibVersion, MINIMUM_VERSION) > 0) {
       versionToUse = myHighestGmsLibVersion;
@@ -321,7 +321,7 @@ public final class ApiCreator {
     boolean gradleChange = false;
     if (myAppIndexingLibVersion == null) {
       ArtifactDependencySpec newDependency = new ArtifactDependencySpec(COMPILE_APPINDEXING, COMPILE_GMS_GROUP, versionToUse);
-      dependencies = buildModel.dependencies(true);
+      dependencies = buildModel.dependencies();
       dependencies.addArtifact(COMPILE, newDependency);
       buildModel.applyChanges();
       gradleChange = true;
