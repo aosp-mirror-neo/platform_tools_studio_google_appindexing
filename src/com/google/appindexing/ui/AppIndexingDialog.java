@@ -225,9 +225,9 @@ public class AppIndexingDialog extends DialogWrapper {
     if (verifyInput()) {
       UsageTracker.getInstance().trackEvent(
         UsageTracker.CATEGORY_APP_INDEXING, UsageTracker.ACTION_APP_INDEXING_START_FEAG_TASK, null, null);
-      ApplicationManager.getApplication().executeOnPooledThread(new FetchAsGoogleTask(
-        myProject, myModules.getSelectedItem(), myDeepLinkInputField.getText(),
-        ((Language) myLanguageComboBox.getSelectedItem()).getCode()));
+      ApplicationManager.getApplication().executeOnPooledThread(
+        new FetchAsGoogleTask(myProject, myModules.getSelectedItem(), myDeepLinkInputField.getText(),
+                              (Language)myLanguageComboBox.getSelectedItem()));
       super.doOKAction();
     }
   }

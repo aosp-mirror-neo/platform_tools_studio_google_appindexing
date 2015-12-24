@@ -16,11 +16,10 @@
 package com.google.appindexing.editor;
 
 import com.google.api.client.util.Maps;
-import com.google.api.services.fetchasgoogle_pa.model.FetchResponse;
-import com.google.appindexing.fetchasgoogle.FetchAsGoogleClient;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleTask;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleTask.ErrorCode;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleTask.Status;
+import com.google.appindexing.ui.ResultPanel;
 import com.intellij.codeHighlighting.BackgroundEditorHighlighter;
 import com.intellij.ide.structureView.StructureViewBuilder;
 import com.intellij.openapi.fileEditor.FileEditor;
@@ -28,16 +27,15 @@ import com.intellij.openapi.fileEditor.FileEditorLocation;
 import com.intellij.openapi.fileEditor.FileEditorState;
 import com.intellij.openapi.fileEditor.FileEditorStateLevel;
 import com.intellij.openapi.util.Key;
-import com.intellij.ui.JBColor;
-import com.intellij.ui.components.JBPanel;
+import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.components.JBScrollPane;
+import com.intellij.util.ui.AsyncProcessIcon;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.ScrollPaneConstants;
-import java.awt.GridBagLayout;
+import javax.swing.JPanel;
+import java.awt.CardLayout;
 import java.beans.PropertyChangeListener;
 import java.util.Map;
 
@@ -47,8 +45,13 @@ import java.util.Map;
 public class AppIndexingFileEditor implements FileEditor {
 
   private JBScrollPane myScrollPane;
-  private JBPanel myRootPanel;
-  private JLabel myStatusLabel;
+
+  private JPanel myRootPanel;
+  private JPanel myLoadingPanel;
+  private AsyncProcessIcon myLoadingIcon;
+  private JPanel myLoadingMessagePanel;
+  private JBLabel myLoadingMessage;
+  private JPanel myResultsPanel;
 
   private static final Map<Status, String> STATUS_TO_TEXT = Maps.newHashMap();
   private static final Map<ErrorCode, String> ERROR_TO_TEXT = Maps.newHashMap();
@@ -65,25 +68,25 @@ public class AppIndexingFileEditor implements FileEditor {
     ERROR_TO_TEXT.put(ErrorCode.FETCH_RESULT_FAILED, "Fetch App Indexing result failed.");
     ERROR_TO_TEXT.put(ErrorCode.NEED_SIGNIN, "Please sign in.");
     ERROR_TO_TEXT.put(ErrorCode.NETWORK_ERROR, "Network error, please try later.");
+    ERROR_TO_TEXT.put(ErrorCode.INTENT_URL_NOT_SUPPORTED, "Intent url is not supported.");
   }
 
   private AppIndexingVirtualFile myFile;
 
   public AppIndexingFileEditor(@NotNull AppIndexingVirtualFile file) {
+    myScrollPane = new JBScrollPane(myRootPanel);
     myFile = file;
-    myRootPanel = new JBPanel(new GridBagLayout());
-    myRootPanel.setBackground(JBColor.WHITE);
-    myStatusLabel = new JLabel();
-    myRootPanel.add(myStatusLabel);
     myFile.addContentChangeCallback(new Runnable() {
       @Override
       public void run() {
         refreshUi();
       }
     });
-    myScrollPane = new JBScrollPane(myRootPanel);
-    myScrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
     refreshUi();
+  }
+
+  private void createUIComponents() {
+    myLoadingIcon = new AsyncProcessIcon.Big("Fetch as Google");
   }
 
   /**
@@ -91,27 +94,27 @@ public class AppIndexingFileEditor implements FileEditor {
    */
   private void refreshUi() {
     FetchAsGoogleTask task = myFile.getFetchAsGoogleTask();
-    if (task != null) {
-      Status status = task.getStatus();
-      switch (status) {
-        case NOT_STARTED:
-        case BUILDING_APK:
-        case UPLOADING_APK:
-        case FETCHING_RESULT:
-          myStatusLabel.setText(STATUS_TO_TEXT.get(status));
-          break;
-        case FAIL:
-          myStatusLabel.setText(ERROR_TO_TEXT.get(task.getErrorCode()));
-          break;
-        case SUCCESS:
-          FetchResponse response = task.getFetchResponse();
-          if (response == null) {
-            myStatusLabel.setText(ERROR_TO_TEXT.get(ErrorCode.UNKNOWN));
-          } else {
-            myStatusLabel.setText("Success.");
-            // TODO: Implement the result panel.
-          }
-      }
+    Status status = task.getStatus();
+    switch (status) {
+      case NOT_STARTED:
+      case BUILDING_APK:
+      case UPLOADING_APK:
+      case FETCHING_RESULT:
+        myLoadingMessage.setText(STATUS_TO_TEXT.get(status));
+        break;
+      case FAIL:
+      case SUCCESS:
+        ResultPanel resultPanel;
+        if (status == Status.FAIL) {
+          resultPanel = ResultPanel
+            .buildFromFailedFetch(task.getCreatedTime(), myFile.getDeepLink(), task.getLanguage(), ERROR_TO_TEXT.get(task.getErrorCode()));
+        }
+        else {
+          resultPanel =
+            ResultPanel.buildFromSuccessFetch(task.getCreatedTime(), myFile.getDeepLink(), task.getLanguage(), task.getFetchResponse());
+        }
+        myResultsPanel.add(resultPanel);
+        ((CardLayout)myRootPanel.getLayout()).show(myRootPanel, "results");
     }
   }
 

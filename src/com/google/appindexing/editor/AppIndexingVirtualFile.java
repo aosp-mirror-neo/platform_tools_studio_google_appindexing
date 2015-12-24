@@ -46,7 +46,7 @@ public class AppIndexingVirtualFile extends LightVirtualFile {
   private FetchAsGoogleTask myFetchAsGoogleTask;
 
   public AppIndexingVirtualFile(@NotNull String deepLink, @NotNull FetchAsGoogleTask fetchAsGoogleTask) {
-    super(String.format(FILENAME_FORMAT, DATE_FORMAT.format(new Date())));
+    super(String.format(FILENAME_FORMAT, DATE_FORMAT.format(fetchAsGoogleTask.getCreatedTime())));
     myDeepLink = deepLink;
     myFetchAsGoogleTask = fetchAsGoogleTask;
   }
