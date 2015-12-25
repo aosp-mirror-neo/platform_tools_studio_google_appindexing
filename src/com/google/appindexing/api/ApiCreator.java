@@ -121,7 +121,7 @@ public final class ApiCreator {
                                               "    // make sure this auto-generated web page URL is correct.\n" +
                                               "    // Otherwise, set the URL to null.\n" +
                                               "    android.net.Uri.parse(\"http://%4$s\"), \n" +
-                                              "    // TODO: Make sure this auto-generated app deep link URI is correct.\n" +
+                                              "    // TODO: Make sure this auto-generated app URL is correct.\n" +
                                               "    android.net.Uri.parse(\"android-app://%3$s/%5$s/%4$s\")\n" +
                                               ");";
   static private final String CLIENT_FORMAT = "%1$s = new %2$s.Builder(this).addApi(%3$s.API).build();";

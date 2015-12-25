@@ -46,45 +46,45 @@ public class ApiCreatorTest extends AndroidTestCase {
   private static final String BUILD_GRADLE_LOW_VERSION_PLAY_SERVICES_DEPENDENCY = "low_version_play_services_dependency.gradle";
   private static final String BUILD_GRADLE_LOW_VERSION_PLAY_SERVICES_DEPENDENCY_AFTER = "low_version_play_services_dependency_after.gradle";
   private static final String CARET_NOT_IN_JAVA_FILE = "caret_not_in_java_file.xml";
-  private static final String JAVA_FILE_CARET_OUTSIDE_ACTIVITY = "CaretOutsideActivity.java";
-  private static final String JAVA_FILE_NOT_ACTIVITY = "NotActivity.java";
-  private static final String JAVA_FILE_HAS_APP_INDEXING_START_AND_END = "HasAppIndexingStartAndEnd.java";
-  private static final String JAVA_FILE_HAS_APP_INDEXING_VIEW_AND_VIEW_END = "HasAppIndexingViewAndViewEnd.java";
-  private static final String JAVA_FILE_SPECIAL_STATEMENT = "SpecialStatement.java";
-  private static final String JAVA_FILE_EMPTY_ACTIVITY = "EmptyActivity.java";
-  private static final String JAVA_FILE_EMPTY_ACTIVITY_AFTER = "EmptyActivity_after.java";
-  private static final String JAVA_FILE_CONFLICT_IMPORTS = "ConflictImports.java";
-  private static final String JAVA_FILE_CONFLICT_IMPORTS_AFTER = "ConflictImports_after.java";
-  private static final String JAVA_FILE_WILD_CARD_IMPORTS = "WildCardImports.java";
-  private static final String JAVA_FILE_WILD_CARD_IMPORTS_AFTER = "WildCardImports_after.java";
+  private static final String JAVA_FILE_CARET_OUTSIDE_ACTIVITY = "src/CaretOutsideActivity.java";
+  private static final String JAVA_FILE_NOT_ACTIVITY = "src/NotActivity.java";
+  private static final String JAVA_FILE_HAS_APP_INDEXING_START_AND_END = "src/HasAppIndexingStartAndEnd.java";
+  private static final String JAVA_FILE_HAS_APP_INDEXING_VIEW_AND_VIEW_END = "src/HasAppIndexingViewAndViewEnd.java";
+  private static final String JAVA_FILE_SPECIAL_STATEMENT = "src/SpecialStatement.java";
+  private static final String JAVA_FILE_EMPTY_ACTIVITY = "src/EmptyActivity.java";
+  private static final String JAVA_FILE_EMPTY_ACTIVITY_AFTER = "src/EmptyActivity_after.java";
+  private static final String JAVA_FILE_CONFLICT_IMPORTS = "src/ConflictImports.java";
+  private static final String JAVA_FILE_CONFLICT_IMPORTS_AFTER = "src/ConflictImports_after.java";
+  private static final String JAVA_FILE_WILD_CARD_IMPORTS = "src/WildCardImports.java";
+  private static final String JAVA_FILE_WILD_CARD_IMPORTS_AFTER = "src/WildCardImports_after.java";
   private static final String JAVA_FILE_ONLY_START_CALL_AND_ADJUST_CLIENT_FIELD_INITIALIZER =
-    "OnlyStartCallAndAdjustClientFieldInitializer.java";
+    "src/OnlyStartCallAndAdjustClientFieldInitializer.java";
   private static final String JAVA_FILE_ONLY_START_CALL_AND_ADJUST_CLIENT_FIELD_INITIALIZER_AFTER =
-    "OnlyStartCallAndAdjustClientFieldInitializer_after.java";
+    "src/OnlyStartCallAndAdjustClientFieldInitializer_after.java";
   private static final String JAVA_FILE_ONLY_END_CALL_AND_ADJUST_CLIENT_INITIALIZING_STATEMENT =
-    "OnlyEndCallAndAdjustClientInitializingStatement.java";
+    "src/OnlyEndCallAndAdjustClientInitializingStatement.java";
   private static final String JAVA_FILE_ONLY_END_CALL_AND_ADJUST_CLIENT_INITIALIZING_STATEMENT_AFTER =
-    "OnlyEndCallAndAdjustClientInitializingStatement_after.java";
-  private static final String JAVA_FILE_ONLY_VIEW_CALL = "OnlyViewCall.java";
-  private static final String JAVA_FILE_ONLY_VIEW_CALL_AFTER = "OnlyViewCall_after.java";
-  private static final String JAVA_FILE_ONLY_VIEW_END_CALL = "OnlyViewEndCall.java";
-  private static final String JAVA_FILE_ONLY_VIEW_END_CALL_AFTER = "OnlyViewEndCall_after.java";
-  private static final String JAVA_FILE_ACTION_NOT_INITIALIZED = "ActionNotInitialized.java";
-  private static final String JAVA_FILE_ACTION_NOT_INITIALIZED_AFTER = "ActionNotInitialized_after.java";
-  private static final String JAVA_FILE_CLIENT_FIELD = "ClientField.java";
-  private static final String JAVA_FILE_CLIENT_FIELD_AFTER = "ClientField_after.java";
-  private static final String JAVA_FILE_CLIENT_LOCAL_VARIABLE = "ClientLocalVariable.java";
-  private static final String JAVA_FILE_CLIENT_LOCAL_VARIABLE_FIELD_AFTER = "ClientLocalVariable_after.java";
-  private static final String JAVA_FILE_CLIENT_NOT_INITIALIZED = "ClientNotInitialized.java";
-  private static final String JAVA_FILE_CLIENT_NOT_INITIALIZED_AFTER = "ClientNotInitialized_after.java";
-  private static final String JAVA_FILE_CLIENT_INITIALIZED_WITHOUT_BUILDER = "ClientInitializedWithoutBuilder.java";
-  private static final String JAVA_FILE_CLIENT_INITIALIZED_WITHOUT_BUILDER_AFTER = "ClientInitializedWithoutBuilder_after.java";
-  private static final String JAVA_FILE_CLIENT_IN_DECLARATION_STATEMENT = "ClientInDeclarationStatement.java";
-  private static final String JAVA_FILE_CLIENT_IN_DECLARATION_STATEMENT_AFTER = "ClientInDeclarationStatement_after.java";
-  private static final String JAVA_FILE_OVERRIDE_METHOD = "OverrideMethod.java";
-  private static final String JAVA_FILE_OVERRIDE_METHOD_AFTER = "OverrideMethod_after.java";
-  private static final String JAVA_FILE_NO_KEYWORD_SUPER = "NoKeywordSuper.java";
-  private static final String JAVA_FILE_NO_KEYWORD_SUPER_AFTER = "NoKeywordSuper_after.java";
+    "src/OnlyEndCallAndAdjustClientInitializingStatement_after.java";
+  private static final String JAVA_FILE_ONLY_VIEW_CALL = "src/OnlyViewCall.java";
+  private static final String JAVA_FILE_ONLY_VIEW_CALL_AFTER = "src/OnlyViewCall_after.java";
+  private static final String JAVA_FILE_ONLY_VIEW_END_CALL = "src/OnlyViewEndCall.java";
+  private static final String JAVA_FILE_ONLY_VIEW_END_CALL_AFTER = "src/OnlyViewEndCall_after.java";
+  private static final String JAVA_FILE_ACTION_NOT_INITIALIZED = "src/ActionNotInitialized.java";
+  private static final String JAVA_FILE_ACTION_NOT_INITIALIZED_AFTER = "src/ActionNotInitialized_after.java";
+  private static final String JAVA_FILE_CLIENT_FIELD = "src/ClientField.java";
+  private static final String JAVA_FILE_CLIENT_FIELD_AFTER = "src/ClientField_after.java";
+  private static final String JAVA_FILE_CLIENT_LOCAL_VARIABLE = "src/ClientLocalVariable.java";
+  private static final String JAVA_FILE_CLIENT_LOCAL_VARIABLE_FIELD_AFTER = "src/ClientLocalVariable_after.java";
+  private static final String JAVA_FILE_CLIENT_NOT_INITIALIZED = "src/ClientNotInitialized.java";
+  private static final String JAVA_FILE_CLIENT_NOT_INITIALIZED_AFTER = "src/ClientNotInitialized_after.java";
+  private static final String JAVA_FILE_CLIENT_INITIALIZED_WITHOUT_BUILDER = "src/ClientInitializedWithoutBuilder.java";
+  private static final String JAVA_FILE_CLIENT_INITIALIZED_WITHOUT_BUILDER_AFTER = "src/ClientInitializedWithoutBuilder_after.java";
+  private static final String JAVA_FILE_CLIENT_IN_DECLARATION_STATEMENT = "src/ClientInDeclarationStatement.java";
+  private static final String JAVA_FILE_CLIENT_IN_DECLARATION_STATEMENT_AFTER = "src/ClientInDeclarationStatement_after.java";
+  private static final String JAVA_FILE_OVERRIDE_METHOD = "src/OverrideMethod.java";
+  private static final String JAVA_FILE_OVERRIDE_METHOD_AFTER = "src/OverrideMethod_after.java";
+  private static final String JAVA_FILE_NO_KEYWORD_SUPER = "src/NoKeywordSuper.java";
+  private static final String JAVA_FILE_NO_KEYWORD_SUPER_AFTER = "src/NoKeywordSuper_after.java";
   private static final String ACTION_WITH_NULL_DEEP_LINK =
     "com.google.android.gms.appindexing.Action viewAction = com.google.android.gms.appindexing.Action.newAction(\n" +
     "    com.google.android.gms.appindexing.Action.TYPE_VIEW, // TODO: choose an action type.\n" +
@@ -93,7 +93,7 @@ public class ApiCreatorTest extends AndroidTestCase {
     "    // make sure this auto-generated web page URL is correct.\n" +
     "    // Otherwise, set the URL to null.\n" +
     "    android.net.Uri.parse(\"http://host/path\"), \n" +
-    "    // TODO: Make sure this auto-generated app deep link URI is correct.\n" +
+    "    // TODO: Make sure this auto-generated app URL is correct.\n" +
     "    android.net.Uri.parse(\"android-app://com.example.creation/http/host/path\")\n" +
     ");";
   private static final String ACTION_WITH_SCHEME_ONLY = ACTION_WITH_NULL_DEEP_LINK;
@@ -105,7 +105,7 @@ public class ApiCreatorTest extends AndroidTestCase {
     "    // make sure this auto-generated web page URL is correct.\n" +
     "    // Otherwise, set the URL to null.\n" +
     "    android.net.Uri.parse(\"http://www.example.com/path\"), \n" +
-    "    // TODO: Make sure this auto-generated app deep link URI is correct.\n" +
+    "    // TODO: Make sure this auto-generated app URL is correct.\n" +
     "    android.net.Uri.parse(\"android-app://com.example.creation/http/www.example.com/path\")\n" +
     ");";
 
