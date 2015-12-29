@@ -75,7 +75,9 @@ public final class FetchAsGoogleClient {
   private static final String REQUEST_KEY = "request";
   private static final String RESPONSE_KEY = "response";
   private static final String FETCH_STATUS_KEY = "fetchStatus";
+  private static final String GENERIC_ERROR_INFO_KEY = "genericErrorInfo";
   private static final String OK_STATUS = "OK";
+  private static final String INTENT_URI_NOT_SUPPORTED_REASON = "INTENT_URI_NOT_SUPPORTED";
   private static final int FETCH_TIME_INTERVAL_IN_MS = 5000;
 
   @NotNull
@@ -187,6 +189,10 @@ public final class FetchAsGoogleClient {
           "Operation failed with an empty status", FetchAsGoogleException.ErrorCode.FETCH_ERROR);
       }
       if (!result.getResponse().get(STATUS_KEY).equals(OK_STATUS)) {
+        if (INTENT_URI_NOT_SUPPORTED_REASON.equals(result.getResponse().get(GENERIC_ERROR_INFO_KEY))) {
+          throw new FetchAsGoogleException(
+            "Intent url not supported", FetchAsGoogleException.ErrorCode.INTENT_URL_NOT_SUPPORTED);
+        }
         throw new FetchAsGoogleException(
           "Operation failed with error status: " + result.getResponse().get(STATUS_KEY),
           FetchAsGoogleException.ErrorCode.FETCH_ERROR);
@@ -248,6 +254,7 @@ public final class FetchAsGoogleClient {
       NO_CREDENTIAL,
       UPLOAD_ERROR, // Error happen in uploading
       FETCH_ERROR, // Error happen in fetching
+      INTENT_URL_NOT_SUPPORTED,
     }
     @NotNull ErrorCode myErrorCode;
 

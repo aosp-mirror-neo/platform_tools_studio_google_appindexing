@@ -47,6 +47,7 @@ import org.jetbrains.annotations.Nullable;
 import javax.swing.SwingUtilities;
 import java.io.File;
 import java.io.IOException;
+import java.util.Date;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -55,10 +56,6 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public class FetchAsGoogleTask implements Runnable {
 
-  private static final String ERR_MSG_BUILD_FAIL = "Build APK fail.";
-  private static final String ERR_MSG_NO_LOGIN = "Please sign in.";
-  private static final String ERR_MSG_UPLOAD_FAIL = "Upload APK fail.";
-  private static final String ERR_MSG_FETCH_FAIL = "Fetch App Indexing result fail.";
   private static final Logger logger = Logger.getInstance(FetchAsGoogleTask.class);
 
   private Status myStatus = Status.NOT_STARTED;
@@ -66,12 +63,12 @@ public class FetchAsGoogleTask implements Runnable {
   private Project myProject;
   private Module myModule;
   private String myDeepLink;
-  private String myLanguage;
+  private SupportedLanguage.Language myLanguage;
   private AppIndexingVirtualFile myVirtualFile;
-  private String myErrorMessage;
   private FetchAsGoogleClient myFetchAsGoogleClient;
   private ApkHolder myApkHolder;
   private FetchResponse myFetchResponse;
+  private Date myCreatedTime;
 
   public enum Status {
     NOT_STARTED,
@@ -88,14 +85,19 @@ public class FetchAsGoogleTask implements Runnable {
     UPLOAD_APK_FAILED,
     FETCH_RESULT_FAILED,
     NEED_SIGNIN,
-    NETWORK_ERROR
+    NETWORK_ERROR,
+    INTENT_URL_NOT_SUPPORTED,
   }
 
-  public FetchAsGoogleTask(@NotNull Project project, @NotNull Module module, @NotNull String deepLink, @NotNull String language) {
+  public FetchAsGoogleTask(@NotNull Project project,
+                           @NotNull Module module,
+                           @NotNull String deepLink,
+                           @NotNull SupportedLanguage.Language language) {
     myProject = project;
     myModule = module;
     myDeepLink = deepLink;
     myLanguage = language;
+    myCreatedTime = new Date();
   }
 
   @NotNull
@@ -106,6 +108,16 @@ public class FetchAsGoogleTask implements Runnable {
   @NotNull
   public ErrorCode getErrorCode() {
     return myErrorCode;
+  }
+
+  @NotNull
+  public Date getCreatedTime() {
+    return myCreatedTime;
+  }
+
+  @NotNull
+  public SupportedLanguage.Language getLanguage() {
+    return myLanguage;
   }
 
   public FetchResponse getFetchResponse() {
@@ -130,12 +142,13 @@ public class FetchAsGoogleTask implements Runnable {
   }
 
   @NotNull
-  private ErrorCode getMappingErrorCode(FetchAsGoogleException e) {
+  private static ErrorCode getMappingErrorCode(FetchAsGoogleException e) {
     switch (e.getErrorCode()) {
       case UPLOAD_ERROR: return ErrorCode.UPLOAD_APK_FAILED;
       case FETCH_ERROR: return ErrorCode.FETCH_RESULT_FAILED;
       case NO_CREDENTIAL: return ErrorCode.NEED_SIGNIN;
-      default: return ErrorCode.BUILD_APK_FAILED.UNKNOWN;
+      case INTENT_URL_NOT_SUPPORTED: return ErrorCode.INTENT_URL_NOT_SUPPORTED;
+      default: return ErrorCode.UNKNOWN;
     }
   }
 
@@ -166,7 +179,7 @@ public class FetchAsGoogleTask implements Runnable {
       }
 
       changeStatus(Status.FETCHING_RESULT);
-      myFetchResponse = myFetchAsGoogleClient.fetchAsGoogle(myDeepLink, myApkHolder, myLanguage);
+      myFetchResponse = myFetchAsGoogleClient.fetchAsGoogle(myDeepLink, myApkHolder, myLanguage.getCode());
 
       changeStatus(Status.SUCCESS);
     } catch (FetchAsGoogleException e) {
