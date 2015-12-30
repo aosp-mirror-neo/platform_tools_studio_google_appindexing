@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
       // make sure this auto-generated web page URL is correct.
       // Otherwise, set the URL to null.
       Uri.parse("http://www.example.com/main"),
-      // TODO: Make sure this auto-generated app deep link URI is correct.
+      // TODO: Make sure this auto-generated app URL is correct.
       Uri.parse("android-app://com.example.creation/http/www.example.com/main")
     );
     com.google.android.gms.appindexing.AppIndex.AppIndexApi.start(client, viewAction);
@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
       // make sure this auto-generated web page URL is correct.
       // Otherwise, set the URL to null.
       Uri.parse("http://www.example.com/main"),
-      // TODO: Make sure this auto-generated app deep link URI is correct.
+      // TODO: Make sure this auto-generated app URL is correct.
       Uri.parse("android-app://com.example.creation/http/www.example.com/main")
     );
     com.google.android.gms.appindexing.AppIndex.AppIndexApi.end(client, viewAction);

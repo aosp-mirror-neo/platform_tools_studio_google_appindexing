@@ -10,20 +10,29 @@ import com.google.android.gms.common.api.GoogleApiClient;
 
 public class MainActivity extends Activity {
 
-  /**
-   * ATTENTION: This "addApi(AppIndex.API)" was auto-generated to implement the App Indexing API.
-   * See https://g.co/AppIndexing/AndroidStudio for more information.
-   */
-  private GoogleApiClient client = new GoogleApiClient.Builder(this).addApi(AppIndex.API).build();
+  private GoogleApiClient client;
+
+  @Override
+  protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+
+    client = new GoogleApiClient.Builder(this).addApi(AppIndex.API).build();
+  }
 
   @Override
   public void onStart() {
     super.onStart();
     client.connect();
+    // ATTENTION: This was auto-generated to implement the App Indexing API.
+    // See https://g.co/AppIndexing/AndroidStudio for more information.
     Action viewAction = Action.newAction(
-        Action.TYPE_VIEW,
-        "Main Page",
+        Action.TYPE_VIEW,// TODO: choose an action type.
+        "Main Page",// TODO: Define a title for the content shown.
+        // TODO: If you have web page content that matches this app activity's content,
+        // make sure this auto-generated web page URL is correct.
+        // Otherwise, set the URL to null.
         Uri.parse("http://www.example.com/main"),
+        // TODO: Make sure this auto-generated app URL is correct.
         Uri.parse("android-app://com.example.creation/http/www.example.com/main")
     );
     AppIndex.AppIndexApi.start(client, viewAction);
@@ -32,19 +41,8 @@ public class MainActivity extends Activity {
   @Override
   public void onStop() {
     super.onStop();
-    // ATTENTION: This was auto-generated to implement the App Indexing API.
-    // See https://g.co/AppIndexing/AndroidStudio for more information.
-    Action viewAction2 = Action.newAction(
-        Action.TYPE_VIEW,// TODO: choose an action type.
-        "Main Page",// TODO: Define a title for the content shown.
-        // TODO: If you have web page content that matches this app activity's content,
-        // make sure this auto-generated web page URL is correct.
-        // Otherwise, set the URL to null.
-        Uri.parse("http://www.example.com/main"),
-        // TODO: Make sure this auto-generated app deep link URI is correct.
-        Uri.parse("android-app://com.example.creation/http/www.example.com/main")
-    );
-    AppIndex.AppIndexApi.end(client, viewAction2);
+    AppIndex.AppIndexApi.viewEnd(client, this,
+        Uri.parse("android-app://com.example.creation/http/www.example.com/main"));
     client.disconnect();
   }
 }

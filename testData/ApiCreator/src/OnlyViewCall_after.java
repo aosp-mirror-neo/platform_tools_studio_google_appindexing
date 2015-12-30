@@ -15,14 +15,23 @@ public class MainActivity extends Activity {
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-
     client = new GoogleApiClient.Builder(this).addApi(AppIndex.API).build();
   }
 
   @Override
   public void onStart() {
     super.onStart();
+    // ATTENTION: This was auto-generated to implement the App Indexing API.
+    // See https://g.co/AppIndexing/AndroidStudio for more information.
     client.connect();
+    AppIndex.AppIndexApi.view(client, this,
+        Uri.parse("android-app://com.example.creation/http/www.example.com/main"),
+        "Main Page", Uri.parse("http://www.example.com/main"), null);
+  }
+
+  @Override
+  public void onStop() {
+    super.onStop();
     // ATTENTION: This was auto-generated to implement the App Indexing API.
     // See https://g.co/AppIndexing/AndroidStudio for more information.
     Action viewAction = Action.newAction(
@@ -32,17 +41,12 @@ public class MainActivity extends Activity {
         // make sure this auto-generated web page URL is correct.
         // Otherwise, set the URL to null.
         Uri.parse("http://www.example.com/main"),
-        // TODO: Make sure this auto-generated app deep link URI is correct.
+        // TODO: Make sure this auto-generated app URL is correct.
         Uri.parse("android-app://com.example.creation/http/www.example.com/main")
     );
-    AppIndex.AppIndexApi.start(client, viewAction);
-  }
-
-  @Override
-  public void onStop() {
-    super.onStop();
-    AppIndex.AppIndexApi.viewEnd(client, this,
-        Uri.parse("android-app://com.example.creation/http/www.example.com/main"));
+    AppIndex.AppIndexApi.end(client, viewAction);
+    // ATTENTION: This was auto-generated to implement the App Indexing API.
+    // See https://g.co/AppIndexing/AndroidStudio for more information.
     client.disconnect();
   }
 }

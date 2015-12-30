@@ -4,17 +4,24 @@ import android.app.Activity;
 import android.net.Uri;
 import android.os.Bundle;
 
-import com.google.android.gms.appindexing.Action;
-import com.google.android.gms.appindexing.AppIndex;
-import com.google.android.gms.common.api.GoogleApiClient;
+import com.google.android.gms.appindexing.*;
+import com.google.android.gms.common.api.*;
 
 public class MainActivity extends Activity {
 
   /**
-   * ATTENTION: This "addApi(AppIndex.API)" was auto-generated to implement the App Indexing API.
+   * ATTENTION: This was auto-generated to implement the App Indexing API.
    * See https://g.co/AppIndexing/AndroidStudio for more information.
    */
-  private GoogleApiClient client = new GoogleApiClient.Builder(this).addApi(AppIndex.API).build();
+  private GoogleApiClient client;
+
+  @Override
+  protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    // ATTENTION: This was auto-generated to implement the App Indexing API.
+    // See https://g.co/AppIndexing/AndroidStudio for more information.
+    client = new GoogleApiClient.Builder(this).addApi(AppIndex.API).build();
+  }
 
   @Override
   public void onStart() {
@@ -30,7 +37,7 @@ public class MainActivity extends Activity {
         // make sure this auto-generated web page URL is correct.
         // Otherwise, set the URL to null.
         Uri.parse("http://www.example.com/main"),
-        // TODO: Make sure this auto-generated app deep link URI is correct.
+        // TODO: Make sure this auto-generated app URL is correct.
         Uri.parse("android-app://com.example.creation/http/www.example.com/main")
     );
     AppIndex.AppIndexApi.start(client, viewAction);
@@ -49,7 +56,7 @@ public class MainActivity extends Activity {
         // make sure this auto-generated web page URL is correct.
         // Otherwise, set the URL to null.
         Uri.parse("http://www.example.com/main"),
-        // TODO: Make sure this auto-generated app deep link URI is correct.
+        // TODO: Make sure this auto-generated app URL is correct.
         Uri.parse("android-app://com.example.creation/http/www.example.com/main")
     );
     AppIndex.AppIndexApi.end(client, viewAction);
