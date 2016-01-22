@@ -303,6 +303,7 @@ public class AppIndexingDialog extends DialogWrapper {
     @Override
     protected JTextField createEditorComponent() {
       JBTextField editor = new JBTextField();
+      editor.setBorder(null);
       editor.getEmptyText().setText(HINT_MESSAGE);
       return editor;
     }
