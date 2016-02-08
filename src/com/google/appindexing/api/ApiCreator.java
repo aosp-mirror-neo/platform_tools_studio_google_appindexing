@@ -330,7 +330,7 @@ public final class ApiCreator {
     if (myHighestGmsLibVersion != null && compareVersion(myHighestGmsLibVersion, versionToUse) < 0) {
       List<ArtifactDependencyModel> dependencyList = dependencies.artifacts();
       for (ArtifactDependencyModel dependency : dependencyList) {
-        String group = dependency.group();
+        String group = dependency.group().value();
         if (group != null && group.equals(COMPILE_GMS_GROUP)) {
           dependency.setVersion(versionToUse);
           buildModel.applyChanges();
