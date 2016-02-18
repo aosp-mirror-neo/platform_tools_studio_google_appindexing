@@ -85,29 +85,6 @@ public class ApiCreatorTest extends AndroidTestCase {
   private static final String JAVA_FILE_OVERRIDE_METHOD_AFTER = "src/OverrideMethod_after.java";
   private static final String JAVA_FILE_NO_KEYWORD_SUPER = "src/NoKeywordSuper.java";
   private static final String JAVA_FILE_NO_KEYWORD_SUPER_AFTER = "src/NoKeywordSuper_after.java";
-  private static final String ACTION_WITH_NULL_DEEP_LINK =
-    "com.google.android.gms.appindexing.Action viewAction = com.google.android.gms.appindexing.Action.newAction(\n" +
-    "    com.google.android.gms.appindexing.Action.TYPE_VIEW, // TODO: choose an action type.\n" +
-    "    \"Main Page\", // TODO: Define a title for the content shown.\n" +
-    "    // TODO: If you have web page content that matches this app activity's content,\n" +
-    "    // make sure this auto-generated web page URL is correct.\n" +
-    "    // Otherwise, set the URL to null.\n" +
-    "    android.net.Uri.parse(\"http://host/path\"), \n" +
-    "    // TODO: Make sure this auto-generated app URL is correct.\n" +
-    "    android.net.Uri.parse(\"android-app://com.example.creation/http/host/path\")\n" +
-    ");";
-  private static final String ACTION_WITH_SCHEME_ONLY = ACTION_WITH_NULL_DEEP_LINK;
-  private static final String ACTION_WITHOUT_PATH =
-    "com.google.android.gms.appindexing.Action viewAction = com.google.android.gms.appindexing.Action.newAction(\n" +
-    "    com.google.android.gms.appindexing.Action.TYPE_VIEW, // TODO: choose an action type.\n" +
-    "    \"Main Page\", // TODO: Define a title for the content shown.\n" +
-    "    // TODO: If you have web page content that matches this app activity's content,\n" +
-    "    // make sure this auto-generated web page URL is correct.\n" +
-    "    // Otherwise, set the URL to null.\n" +
-    "    android.net.Uri.parse(\"http://www.example.com/path\"), \n" +
-    "    // TODO: Make sure this auto-generated app URL is correct.\n" +
-    "    android.net.Uri.parse(\"android-app://com.example.creation/http/www.example.com/path\")\n" +
-    ");";
 
   public ApiCreatorTest() {
     super(false);
@@ -135,7 +112,7 @@ public class ApiCreatorTest extends AndroidTestCase {
   }
 
   public void testHasAppIndexingDependencyInGradle() throws Exception {
-    doGradleFileTest(BUILD_GRADLE_HAS_APP_INDEXING_DEPENDENCY, BUILD_GRADLE_AFTER, "8.1.0", false);
+    doGradleFileTest(BUILD_GRADLE_HAS_APP_INDEXING_DEPENDENCY, BUILD_GRADLE_AFTER, "8.4.0", false);
   }
 
   public void testLowVersionAppIndexingDependencyInGradle() throws Exception {
@@ -249,14 +226,6 @@ public class ApiCreatorTest extends AndroidTestCase {
    */
   public void testNoKeywordSuper() throws Exception {
     doJavaFileTest(JAVA_FILE_NO_KEYWORD_SUPER, JAVA_FILE_NO_KEYWORD_SUPER_AFTER);
-  }
-
-  public void testGenerateActionInitializerWithIncompleteDeepLink() throws Exception {
-    myFixture.configureByFiles(JAVA_FILE_EMPTY_ACTIVITY);
-    ApiCreator creator = new ApiCreator(myFixture.getProject(), myFixture.getEditor(), myFixture.getFile());
-    assertEquals(creator.getActionStatement(null, "viewAction"), ACTION_WITH_NULL_DEEP_LINK);
-    assertEquals(creator.getActionStatement("http://", "viewAction"), ACTION_WITH_SCHEME_ONLY);
-    assertEquals(creator.getActionStatement("http://www.example.com", "viewAction"), ACTION_WITHOUT_PATH);
   }
 
   /**
