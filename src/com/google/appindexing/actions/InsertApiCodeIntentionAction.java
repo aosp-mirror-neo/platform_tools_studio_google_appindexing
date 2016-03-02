@@ -17,21 +17,20 @@ package com.google.appindexing.actions;
 
 import com.android.tools.idea.stats.UsageTracker;
 import com.google.appindexing.api.ApiCreator;
-
 import com.intellij.codeInsight.intention.AbstractIntentionAction;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.project.Project;
 import com.intellij.psi.PsiFile;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
  * An intention action to insert App Indexing API code.
  */
 public class InsertApiCodeIntentionAction extends AbstractIntentionAction {
-
+  @NotNull
   @Override
   public String getText() {
+    //noinspection DialogTitleCapitalization
     return "Insert App Indexing API Code";
   }
 
