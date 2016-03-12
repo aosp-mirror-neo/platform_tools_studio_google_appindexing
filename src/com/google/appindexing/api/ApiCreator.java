@@ -19,6 +19,7 @@ import com.android.SdkConstants;
 import com.android.annotations.VisibleForTesting;
 import com.android.builder.model.AndroidArtifact;
 import com.android.builder.model.AndroidLibrary;
+import com.android.builder.model.Dependencies;
 import com.android.builder.model.MavenCoordinates;
 import com.android.ide.common.repository.GradleCoordinate;
 import com.android.tools.idea.gradle.AndroidGradleModel;
@@ -61,6 +62,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static com.android.tools.idea.gradle.dsl.model.dependencies.CommonConfigurationNames.COMPILE;
+import static com.android.tools.idea.gradle.util.GradleUtil.getDependencies;
 
 /**
  * A class for detecting the situation where developers need App Indexing API code and inserting
@@ -278,7 +280,8 @@ public final class ApiCreator {
       throw new ApiCreatorException("AndroidGradleModel not found.");
     }
     AndroidArtifact artifact = model.getMainArtifact();
-    Collection<AndroidLibrary> libraries = artifact.getDependencies().getLibraries();
+    Dependencies dependencies = getDependencies(artifact, model.getModelVersion());
+    Collection<AndroidLibrary> libraries = dependencies.getLibraries();
     for (AndroidLibrary library : libraries) {
       getDependencyVersionFromAndroidLibrary(library);
     }
