@@ -71,17 +71,21 @@ import static com.android.tools.idea.gradle.util.GradleUtil.getDependencies;
 public final class ApiCreator {
   static private final String COMPILE_GMS_GROUP = "com.google.android.gms";
   static private final String COMPILE_APPINDEXING = "play-services-appindexing";
-  static private final String MINIMUM_VERSION = "8.1.0";
+  static private final String MINIMUM_VERSION = "8.4.0";
 
   static private final String TAG_METADATA = "meta-data";
   static private final String ATTR_NAME_METADATA_GMS = "com.google.android.gms.version";
   static private final String ATTR_VALUE_METADATA_GMS = "@integer/google_play_services_version";
 
+  static private final String METHOD_GET_ACTION = "getIndexApiAction";
+
   static private final String CLASS_ACTION = "Action";
   static private final String CLASS_APP_INDEX = "AppIndex";
   static private final String CLASS_GOOGLE_API_CLIENT = "GoogleApiClient";
+  static private final String CLASS_THING = "Thing";
   static private final String CLASS_ACTION_FULL = "com.google.android.gms.appindexing.Action";
   static private final String CLASS_APP_INDEX_FULL = "com.google.android.gms.appindexing.AppIndex";
+  static private final String CLASS_THING_FULL = "com.google.android.gms.appindexing.Thing";
   static private final String CLASS_GOOGLE_API_CLIENT_FULL = "com.google.android.gms.common.api.GoogleApiClient";
 
   static private final List<String> SIGNATURE_ON_CREATE = Lists.newArrayList("android.os.Bundle");
@@ -102,8 +106,7 @@ public final class ApiCreator {
                                                 "  // ATTENTION: This was auto-generated to implement the App Indexing API.\n" +
                                                 "  // See https://g.co/AppIndexing/AndroidStudio for more information.\n" +
                                                 "  %1$s.connect();\n" +
-                                                "  %3$s\n" +
-                                                "  %4$s.AppIndexApi.start(%1$s, %2$s);\n" +
+                                                "  %3$s.AppIndexApi.start(%1$s, %2$s);\n" +
                                                 "}";
   static private final String ON_STOP_FORMAT = "@Override\n" +
                                                "public void onStop() {\n" +
@@ -111,21 +114,26 @@ public final class ApiCreator {
                                                "  \n" +
                                                "  // ATTENTION: This was auto-generated to implement the App Indexing API.\n" +
                                                "  // See https://g.co/AppIndexing/AndroidStudio for more information.\n" +
-                                               "  %3$s\n" +
-                                               "  %4$s.AppIndexApi.end(%1$s, %2$s);\n" +
+                                               "  %3$s.AppIndexApi.end(%1$s, %2$s);\n" +
                                                "  %1$s.disconnect();\n" +
                                                "}";
 
-  static private final String ACTION_FORMAT = "%6$s %1$s = %6$s.newAction(\n" +
-                                              "    %6$s.TYPE_VIEW, // TODO: choose an action type.\n" +
-                                              "    \"%2$s Page\", // TODO: Define a title for the content shown.\n" +
-                                              "    // TODO: If you have web page content that matches this app activity's content,\n" +
-                                              "    // make sure this auto-generated web page URL is correct.\n" +
-                                              "    // Otherwise, set the URL to null.\n" +
-                                              "    android.net.Uri.parse(\"http://%4$s\"), \n" +
-                                              "    // TODO: Make sure this auto-generated app URL is correct.\n" +
-                                              "    android.net.Uri.parse(\"android-app://%3$s/%5$s/%4$s\")\n" +
-                                              ");";
+  static private final String GET_ACTION_FORMAT = "/**\n" +
+                                                  " * ATTENTION: This was auto-generated to implement the App Indexing API.\n" +
+                                                  " * See https://g.co/AppIndexing/AndroidStudio for more information.\n" +
+                                                  " */\n" +
+                                                  "public %4$s %1$s() {\n" +
+                                                  "  %5$s object = new %5$s.Builder()\n" +
+                                                  "      .setName(\"%2$s Page\") // TODO: Define a title for the content shown.\n" +
+                                                  "      // TODO: Make sure this auto-generated URL is correct.\n" +
+                                                  "      .setUrl(android.net.Uri.parse(\"%3$s\"))\n" +
+                                                  "      .build();\n" +
+                                                  "  return new %4$s.Builder(%4$s.TYPE_VIEW)\n" +
+                                                  "      .setObject(object)\n" +
+                                                  "      .setActionStatus(%4$s.STATUS_TYPE_COMPLETED)\n" +
+                                                  "      .build();\n" +
+                                                  "}";
+
   static private final String CLIENT_FORMAT = "%1$s = new %2$s.Builder(this).addApi(%3$s.API).build();";
   static private final String BUILDER_APPINDEXAPI = ".addApi(%s.API)";
   static private final String APP_INDEXING_START = "%3$s.AppIndexApi.start(%1$s,%2$s);";
@@ -202,6 +210,7 @@ public final class ApiCreator {
     myImportClasses.put(CLASS_ACTION, CLASS_ACTION_FULL);
     myImportClasses.put(CLASS_APP_INDEX, CLASS_APP_INDEX_FULL);
     myImportClasses.put(CLASS_GOOGLE_API_CLIENT, CLASS_GOOGLE_API_CLIENT_FULL);
+    myImportClasses.put(CLASS_THING, CLASS_THING_FULL);
   }
 
   @VisibleForTesting
@@ -431,15 +440,48 @@ public final class ApiCreator {
       clientName = createGoogleApiClientField();
     }
 
-    String actionName = getUnusedName("viewAction", VariableKind.LOCAL_VARIABLE);
-    String actionStatement = getActionStatement(deepLink, actionName);
-    addOrMergeOnStart(clientName, actionName, actionStatement);
-    addOrMergeOnStop(clientName, actionName, actionStatement);
+    String getActionMethodCallText = insertGetActionMethod(deepLink) + "()";
+    addOrMergeOnStart(clientName, getActionMethodCallText);
+    addOrMergeOnStop(clientName, getActionMethodCallText);
 
     JavaCodeStyleManager.getInstance(myProject).shortenClassReferences(myActivity);
 
     unlockFromPsiOperation(myFile);
   }
+
+  /**
+   * Insert a method which construct Action instance and return it. Return the name of the method inserted.
+   * @param deepLink The deeplink used to construct the Action instance.
+   * @return The name of the method inserted.
+   */
+  @NotNull
+  private String insertGetActionMethod(@Nullable String deepLink) {
+    String methodName = getUnusedMethodName(METHOD_GET_ACTION);
+    String pageName = myActivity.getName();
+    if (pageName.endsWith("Activity")) {
+      pageName = pageName.substring(0, pageName.length() - 8);
+    }
+    String url = deepLink == null ? "http://host/path" : deepLink;
+    String getActionMethod = String.format(
+        GET_ACTION_FORMAT, methodName, pageName, url, myImportClasses.get(CLASS_ACTION), myImportClasses.get(CLASS_THING));
+    PsiMethod newGetAction = myFactory.createMethodFromText(getActionMethod, null);
+    myActivity.add(newGetAction);
+    return methodName;
+  }
+
+  @NotNull
+  private String getUnusedMethodName(@NotNull String methodName) {
+    PsiMethod[] psiMethods = myActivity.getMethods();
+    Set<String> usedMethodNames = Sets.newHashSet();
+    for (PsiMethod p : psiMethods) {
+      usedMethodNames.add(p.getName());
+    }
+    String unusedMethodName = methodName;
+    for (int suffix = 0; usedMethodNames.contains(unusedMethodName); suffix++) {
+      unusedMethodName = methodName + suffix;
+    }
+    return unusedMethodName;
+  };
 
   /**
    * Generates import statements of app indexing Java Code.
@@ -613,12 +655,11 @@ public final class ApiCreator {
    * Generates app indexing api calls (GoogleApiClient's connect & start) in onStart method.
    *
    * @param clientName     The GoogleApiClient name.
-   * @param actionName     The Action name.
-   * @param actionInitText The text of initializing statement for Action local variable.
+   * @param getActionMethodCallText The text of method call for get action.
    */
-  private void addOrMergeOnStart(@NotNull String clientName, @NotNull String actionName, @NotNull String actionInitText) {
+  private void addOrMergeOnStart(@NotNull String clientName, @NotNull String getActionMethodCallText) {
     if (myOnStart == null) {
-      String onStartMethod = String.format(ON_START_FORMAT, clientName, actionName, actionInitText, myImportClasses.get(CLASS_APP_INDEX));
+      String onStartMethod = String.format(ON_START_FORMAT, clientName, getActionMethodCallText, myImportClasses.get(CLASS_APP_INDEX));
       myActivity.add(myFactory.createMethodFromText(onStartMethod, null));
     }
     else {
@@ -645,10 +686,10 @@ public final class ApiCreator {
       myViewStatements = StatementFilter.filterStatements(viewText, myViewStatements);
       // Creates Action variable and AppIndex.AppIndexApi.start() at the bottom.
       if (myStartStatements.isEmpty() && myViewStatements.isEmpty()) {
-        PsiElement actionStatement = myOnStart.add(myFactory.createStatementFromText(actionInitText, null));
-        addCommentsBefore(COMMENT_IN_JAVA, myOnStart, actionStatement);
-        String startText = String.format(APP_INDEXING_START, clientName, actionName, myImportClasses.get(CLASS_APP_INDEX));
-        myOnStart.add(myFactory.createStatementFromText(startText, null));
+        String startText = String.format(APP_INDEXING_START, clientName, getActionMethodCallText, myImportClasses.get(CLASS_APP_INDEX));
+        PsiElement startStatement = myFactory.createStatementFromText(startText, null);
+        startStatement = myOnStart.add(startStatement);
+        addCommentsBefore(COMMENT_IN_JAVA, myOnStart, startStatement);
       }
     }
   }
@@ -657,12 +698,11 @@ public final class ApiCreator {
    * Generates app indexing api calls (GoogleApiClient's disconnect & end) in onStop method.
    *
    * @param clientName     The GoogleApiClient name.
-   * @param actionName     The Action name.
-   * @param actionInitText The initializing statement for Action local variable.
+   * @param getActionMethodCallText The text of method call for get action.
    */
-  private void addOrMergeOnStop(@NotNull String clientName, @NotNull String actionName, @NotNull String actionInitText) {
+  private void addOrMergeOnStop(@NotNull String clientName, @NotNull String getActionMethodCallText) {
     if (myOnStop == null) {
-      String onStopMethod = String.format(ON_STOP_FORMAT, clientName, actionName, actionInitText, myImportClasses.get(CLASS_APP_INDEX));
+      String onStopMethod = String.format(ON_STOP_FORMAT, clientName, getActionMethodCallText, myImportClasses.get(CLASS_APP_INDEX));
       myActivity.add(myFactory.createMethodFromText(onStopMethod, null));
     }
     else {
@@ -679,22 +719,18 @@ public final class ApiCreator {
       myViewEndStatements = StatementFilter.filterStatements(viewEndText, myViewEndStatements);
       // Creates Action variable and AppIndex.AppIndexApi.end() on the top.
       if (myEndStatements.isEmpty() && myViewEndStatements.isEmpty()) {
-        String endText = String.format(APP_INDEXING_END, clientName, actionName, myImportClasses.get(CLASS_APP_INDEX));
+        String endText = String.format(APP_INDEXING_END, clientName, getActionMethodCallText, myImportClasses.get(CLASS_APP_INDEX));
         PsiStatement endStatement = myFactory.createStatementFromText(endText, null);
         List<PsiStatement> superOnStopStatements = StatementFilter.filterCodeBlock("super.onStop();", myOnStop);
         if (!superOnStopStatements.isEmpty()) {
           // after "super.onStop();"
-          myOnStop.addAfter(endStatement, superOnStopStatements.get(0));
-          PsiStatement actionStatement = myFactory.createStatementFromText(actionInitText, null);
-          actionStatement = (PsiStatement)myOnStop.addAfter(actionStatement, superOnStopStatements.get(0));
-          addCommentsBefore(COMMENT_IN_JAVA, myOnStop, actionStatement);
+          endStatement = (PsiStatement)myOnStop.addAfter(endStatement, superOnStopStatements.get(0));
+          addCommentsBefore(COMMENT_IN_JAVA, myOnStop, endStatement);
         }
         else {
           // after "{" in the code block.
           endStatement = (PsiStatement)myOnStop.addAfter(endStatement, myOnStop.getFirstBodyElement());
-          PsiStatement actionStatement = myFactory.createStatementFromText(actionInitText, null);
-          actionStatement = (PsiStatement)myOnStop.addBefore(actionStatement, endStatement);
-          addCommentsBefore(COMMENT_IN_JAVA, myOnStop, actionStatement);
+          addCommentsBefore(COMMENT_IN_JAVA, myOnStop, endStatement);
         }
       }
     }
@@ -835,47 +871,6 @@ public final class ApiCreator {
       return statementText;
     }
     return null;
-  }
-
-  /**
-   * Generates Action initializing statement.
-   *
-   * @param deepLink   The deep link for the activity. It may be nullable because, we should deal
-   *                   with situation where no deep link is specified in AndroidManifest.xml.
-   * @param actionName The name of the Action local variable.
-   * @return The initializing statement.
-   */
-  @NotNull
-  @VisibleForTesting
-  String getActionStatement(@Nullable String deepLink, @NotNull String actionName) {
-    String pageName = myActivity.getName();
-    if (pageName.endsWith("Activity")) {
-      pageName = pageName.substring(0, pageName.length() - 8);
-    }
-    String packageName = ((PsiJavaFile)myFile).getPackageName();
-    String scheme = (deepLink == null) ? "http" : deepLink.substring(0, deepLink.indexOf("://"));
-    String hostAndPath = getHostAndPathOfDeepLink(deepLink);
-    return String.format(ACTION_FORMAT, actionName, pageName, packageName, hostAndPath, scheme, myImportClasses.get(CLASS_ACTION));
-  }
-
-  /**
-   * Gets the non-scheme part of a deep link, including the host and the path / path prefix;
-   *
-   * @param deepLink The deep link string.
-   * @return The host and  path of a deep link.
-   */
-  @NotNull
-  private static String getHostAndPathOfDeepLink(@Nullable String deepLink) {
-    String hostAndPath = "host/path";
-    if (deepLink != null) {
-      if (!deepLink.substring(deepLink.indexOf("://") + 3).isEmpty()) {
-        hostAndPath = deepLink.substring(deepLink.indexOf("://") + 3);
-      }
-      if (!hostAndPath.contains("/")) {
-        hostAndPath += "/path";
-      }
-    }
-    return hostAndPath;
   }
 
   /**

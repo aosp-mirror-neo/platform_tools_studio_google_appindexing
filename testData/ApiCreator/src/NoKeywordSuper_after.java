@@ -6,6 +6,7 @@ import android.os.Bundle;
 
 import com.google.android.gms.appindexing.Action;
 import com.google.android.gms.appindexing.AppIndex;
+import com.google.android.gms.appindexing.Thing;
 import com.google.android.gms.common.api.GoogleApiClient;
 
 public class MainActivity extends Activity {
@@ -30,36 +31,32 @@ public class MainActivity extends Activity {
     client.connect();
     // ATTENTION: This was auto-generated to implement the App Indexing API.
     // See https://g.co/AppIndexing/AndroidStudio for more information.
-    Action viewAction = Action.newAction(
-        Action.TYPE_VIEW,// TODO: choose an action type.
-        "Main Page",// TODO: Define a title for the content shown.
-        // TODO: If you have web page content that matches this app activity's content,
-        // make sure this auto-generated web page URL is correct.
-        // Otherwise, set the URL to null.
-        Uri.parse("http://www.example.com/main"),
-        // TODO: Make sure this auto-generated app URL is correct.
-        Uri.parse("android-app://com.example.creation/http/www.example.com/main")
-    );
-    AppIndex.AppIndexApi.start(client, viewAction);
+    AppIndex.AppIndexApi.start(client, getIndexApiAction());
   }
 
   @Override
   public void onStop() {
     // ATTENTION: This was auto-generated to implement the App Indexing API.
     // See https://g.co/AppIndexing/AndroidStudio for more information.
-    Action viewAction = Action.newAction(
-        Action.TYPE_VIEW,// TODO: choose an action type.
-        "Main Page",// TODO: Define a title for the content shown.
-        // TODO: If you have web page content that matches this app activity's content,
-        // make sure this auto-generated web page URL is correct.
-        // Otherwise, set the URL to null.
-        Uri.parse("http://www.example.com/main"),
-        // TODO: Make sure this auto-generated app URL is correct.
-        Uri.parse("android-app://com.example.creation/http/www.example.com/main")
-    );
-    AppIndex.AppIndexApi.end(client, viewAction);
+    AppIndex.AppIndexApi.end(client, getIndexApiAction());
     // ATTENTION: This was auto-generated to implement the App Indexing API.
     // See https://g.co/AppIndexing/AndroidStudio for more information.
     client.disconnect();
+  }
+
+  /**
+   * ATTENTION: This was auto-generated to implement the App Indexing API.
+   * See https://g.co/AppIndexing/AndroidStudio for more information.
+   */
+  public Action getIndexApiAction() {
+    Thing object = new Thing.Builder()
+      .setName("Main Page") // TODO: Define a title for the content shown.
+      // TODO: Make sure this auto-generated URL is correct.
+      .setUrl(Uri.parse("http://www.example.com/main"))
+      .build();
+    return new Action.Builder(Action.TYPE_VIEW)
+      .setObject(object)
+      .setActionStatus(Action.STATUS_TYPE_COMPLETED)
+      .build();
   }
 }

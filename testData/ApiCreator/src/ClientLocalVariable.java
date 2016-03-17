@@ -10,17 +10,23 @@ import com.google.android.gms.common.api.GoogleApiClient;
 
 public class MainActivity extends Activity {
   <caret>
+
+  public Action getIndexApiAction() {
+    Thing object = new Thing.Builder()
+      .setName("Main Page")
+      .setUrl(Uri.parse("http://www.example.com/main"))
+      .build();
+    return new Action.Builder(Action.TYPE_VIEW)
+      .setObject(object)
+      .setActionStatus(Action.STATUS_TYPE_COMPLETED)
+      .build();
+  }
+
   @Override
   public void onStart() {
     super.onStart();
     GoogleApiClient client = new GoogleApiClient.Builder(this).addApi(AppIndex.API).build();
     client.connect();
-    Action viewAction = Action.newAction(
-        Action.TYPE_VIEW,
-        "Main Page",
-        Uri.parse("http://www.example.com/main"),
-        Uri.parse("android-app://com.example.creation/http/www.example.com/main")
-    );
-    AppIndex.AppIndexApi.start(client, viewAction);
+    AppIndex.AppIndexApi.start(client, getIndexApiAction());
   }
 }
