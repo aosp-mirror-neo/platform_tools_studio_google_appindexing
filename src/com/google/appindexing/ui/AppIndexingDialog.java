@@ -18,6 +18,7 @@ package com.google.appindexing.ui;
 import static com.google.appindexing.fetchasgoogle.SupportedLanguage.Language;
 
 import com.android.tools.idea.stats.UsageTracker;
+import com.android.tools.swing.util.FormScalingUtil;
 import com.google.api.client.util.Lists;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleClient;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleTask;
@@ -101,6 +102,7 @@ public class AppIndexingDialog extends DialogWrapper {
 
   public AppIndexingDialog(@NotNull Project project) {
     super(project);
+    FormScalingUtil.scaleComponentTree(this.getClass(), myPanel);
     init();
     setTitle(DIALOG_TITLE);
 
