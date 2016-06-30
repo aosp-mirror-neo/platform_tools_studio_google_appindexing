@@ -38,7 +38,7 @@ import java.util.List;
  */
 public class AppIndexingVirtualFile extends LightVirtualFile {
 
-  private static final String FILENAME_FORMAT = "GoogleAppIndexingTest [%s]";
+  private static final String FILENAME_FORMAT = "FirebaseAppIndexingTest [%s]";
   private static final DateFormat DATE_FORMAT = new SimpleDateFormat("MM-dd HH:mm:ss");
 
   private String myDeepLink;

@@ -59,7 +59,7 @@ public class AppIndexingFileEditor implements FileEditor {
   static {
     STATUS_TO_TEXT.put(Status.NOT_STARTED, "The task has not started yet.");
     STATUS_TO_TEXT.put(Status.BUILDING_APK, "Building APK...");
-    STATUS_TO_TEXT.put(Status.UPLOADING_APK, "Uploading APK to Google App Indexing testing service...");
+    STATUS_TO_TEXT.put(Status.UPLOADING_APK, "Uploading APK to Firebase App Indexing testing service...");
     STATUS_TO_TEXT.put(Status.FETCHING_RESULT, "Testing; takes about 2 minutes to complete.");
 
     ERROR_TO_TEXT.put(ErrorCode.UNKNOWN, "Test failed for unknown reason.");
