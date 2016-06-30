@@ -66,7 +66,7 @@ import java.util.List;
  * A dialog which setup config and start a Fetch as Google task.
  */
 public class AppIndexingDialog extends DialogWrapper {
-  private static final String DIALOG_TITLE = "Google App Indexing Test";
+  private static final String DIALOG_TITLE = "Firebase App Indexing Test";
 
   private static final String MODULE_NOT_SPECIFIED_WARNING = "Module not provided";
   private static final String DEEP_LINK_NOT_SPECIFIED_WARNING = "URL not provided";

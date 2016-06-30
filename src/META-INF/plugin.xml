@@ -1,11 +1,11 @@
 <idea-plugin version="2">
   <id>com.google.appindexing</id>
-  <name>Google App Indexing</name>
+  <name>Firebase App Indexing</name>
   <version>0.1</version>
   <vendor>Google</vendor>
 
   <description>
-    Provides tools for Google App Indexing.
+    Provides tools for Firebase App Indexing.
   </description>
 
   <!-- please see https://confluence.jetbrains.com/display/IDEADEV/Build+Number+Ranges for description -->
