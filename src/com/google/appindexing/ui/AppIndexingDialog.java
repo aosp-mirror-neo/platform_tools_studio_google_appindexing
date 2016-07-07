@@ -15,9 +15,7 @@
  */
 package com.google.appindexing.ui;
 
-import static com.google.appindexing.fetchasgoogle.SupportedLanguage.Language;
-
-import com.android.tools.idea.stats.UsageTracker;
+import com.android.tools.analytics.UsageTracker;
 import com.android.tools.swing.util.FormScalingUtil;
 import com.google.api.client.util.Lists;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleClient;
@@ -27,6 +25,9 @@ import com.google.appindexing.util.DeepLinkUtils;
 import com.google.appindexing.util.ManifestUtils;
 import com.google.gct.login.GoogleLogin;
 import com.google.gct.login.IGoogleLoginCompletedCallback;
+import com.google.wireless.android.sdk.stats.AndroidStudioStats.AndroidStudioEvent;
+import com.google.wireless.android.sdk.stats.AndroidStudioStats.AndroidStudioEvent.EventCategory;
+import com.google.wireless.android.sdk.stats.AndroidStudioStats.AndroidStudioEvent.EventKind;
 import com.intellij.icons.AllIcons;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ModalityState;
@@ -46,21 +47,16 @@ import com.intellij.ui.components.JBTextField;
 import org.jetbrains.android.facet.AndroidFacet;
 import org.jetbrains.annotations.NotNull;
 
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JPanel;
-import javax.swing.JTextField;
+import javax.swing.*;
 import javax.swing.plaf.basic.BasicComboBoxEditor;
-import java.awt.Desktop;
-import java.awt.Font;
+import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.net.URI;
 import java.util.Comparator;
 import java.util.List;
+
+import static com.google.appindexing.fetchasgoogle.SupportedLanguage.Language;
 
 /**
  * A dialog which setup config and start a Fetch as Google task.
@@ -229,8 +225,10 @@ public class AppIndexingDialog extends DialogWrapper {
         FetchAsGoogleTask task =
           FetchAsGoogleTask.createFetchAsGoogleTask(myProject, myModules.getSelectedItem(), myDeepLinkInputField.getText(),
                                                     (Language) myLanguageComboBox.getSelectedItem());
-        UsageTracker.getInstance().trackEvent(
-          UsageTracker.CATEGORY_APP_INDEXING, UsageTracker.ACTION_APP_INDEXING_START_FEAG_TASK, null, null);
+        UsageTracker.getInstance().log(AndroidStudioEvent.newBuilder()
+                                         .setCategory(EventCategory.APP_INDEXING)
+                                         .setKind(EventKind.APP_INDEXING_START_FEAG_TASK));
+
         ApplicationManager.getApplication().executeOnPooledThread(task);
         super.doOKAction();
       } catch (FetchAsGoogleClient.FetchAsGoogleException ex) {

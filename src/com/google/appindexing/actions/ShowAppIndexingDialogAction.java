@@ -15,9 +15,12 @@
  */
 package com.google.appindexing.actions;
 
-import com.android.tools.idea.stats.UsageTracker;
+import com.android.tools.analytics.UsageTracker;
 import com.google.appindexing.ui.AppIndexingDialog;
 import com.google.appindexing.icons.AppIndexingIcons;
+import com.google.wireless.android.sdk.stats.AndroidStudioStats.AndroidStudioEvent;
+import com.google.wireless.android.sdk.stats.AndroidStudioStats.AndroidStudioEvent.EventCategory;
+import com.google.wireless.android.sdk.stats.AndroidStudioStats.AndroidStudioEvent.EventKind;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.project.Project;
@@ -39,8 +42,9 @@ public class ShowAppIndexingDialogAction extends AnAction {
   public void actionPerformed(AnActionEvent e) {
     Project project = getEventProject(e);
     if (project != null) {
-      UsageTracker.getInstance().trackEvent(
-        UsageTracker.CATEGORY_APP_INDEXING, UsageTracker.ACTION_APP_INDEXING_SHOW_FEAG_DIALOG, null, null);
+      UsageTracker.getInstance().log(AndroidStudioEvent.newBuilder()
+                                       .setCategory(EventCategory.APP_INDEXING)
+                                       .setKind(EventKind.APP_INDEXING_API_CODE_CREATED));
       AppIndexingDialog dialog = new AppIndexingDialog(project);
       dialog.show();
     }

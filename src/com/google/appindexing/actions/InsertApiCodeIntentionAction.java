@@ -15,8 +15,11 @@
  */
 package com.google.appindexing.actions;
 
-import com.android.tools.idea.stats.UsageTracker;
+import com.android.tools.analytics.UsageTracker;
 import com.google.appindexing.api.ApiCreator;
+import com.google.wireless.android.sdk.stats.AndroidStudioStats.AndroidStudioEvent;
+import com.google.wireless.android.sdk.stats.AndroidStudioStats.AndroidStudioEvent.EventCategory;
+import com.google.wireless.android.sdk.stats.AndroidStudioStats.AndroidStudioEvent.EventKind;
 import com.intellij.codeInsight.intention.AbstractIntentionAction;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.project.Project;
@@ -50,8 +53,10 @@ public class InsertApiCodeIntentionAction extends AbstractIntentionAction {
   @Override
   public void invoke(@NotNull final Project project, Editor editor, PsiFile file) {
     if (editor != null && file != null) {
-      UsageTracker.getInstance()
-        .trackEvent(UsageTracker.CATEGORY_APP_INDEXING, UsageTracker.ACTION_APP_INDEXING_API_CODE_CREATED, null, null);
+      UsageTracker.getInstance().log(AndroidStudioEvent.newBuilder()
+                                       .setCategory(EventCategory.APP_INDEXING)
+                                       .setKind(EventKind.APP_INDEXING_API_CODE_CREATED));
+
       ApiCreator creator = new ApiCreator(project, editor, file);
       creator.insertAppIndexingApiCodeForActivity();
     }
