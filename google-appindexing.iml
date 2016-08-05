@@ -12,7 +12,6 @@
     <orderEntry type="library" name="Guava" level="project" />
     <orderEntry type="module" module-name="android" />
     <orderEntry type="library" scope="TEST" name="JUnit4" level="project" />
-    <orderEntry type="library" scope="TEST" name="fest" level="project" />
     <orderEntry type="module" module-name="google-login-as" />
     <orderEntry type="module" module-name="core-api" />
     <orderEntry type="module" module-name="editor-ui-api" />
