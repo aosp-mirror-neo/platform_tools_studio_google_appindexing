@@ -27,7 +27,7 @@ import com.android.tools.idea.gradle.dsl.model.GradleBuildModel;
 import com.android.tools.idea.gradle.dsl.model.dependencies.ArtifactDependencyModel;
 import com.android.tools.idea.gradle.dsl.model.dependencies.ArtifactDependencySpec;
 import com.android.tools.idea.gradle.dsl.model.dependencies.DependenciesModel;
-import com.android.tools.idea.gradle.project.GradleProjectImporter;
+import com.android.tools.idea.gradle.project.sync.GradleSyncInvoker;
 import com.google.appindexing.util.DeepLinkUtils;
 import com.google.appindexing.util.ManifestUtils;
 import com.google.common.base.CharMatcher;
@@ -282,7 +282,7 @@ public final class ApiCreator {
     }
     finally {
       if (needGradleSync) {
-        GradleProjectImporter.getInstance().requestProjectSync(myProject, null);
+        GradleSyncInvoker.getInstance().requestProjectSyncAndSourceGeneration(myProject, null);
       }
     }
   }
