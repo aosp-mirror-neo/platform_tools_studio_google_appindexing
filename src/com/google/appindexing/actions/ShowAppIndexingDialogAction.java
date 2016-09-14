@@ -26,7 +26,7 @@ import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.project.Project;
 
 public class ShowAppIndexingDialogAction extends AnAction {
-  private static final String TITLE = "Google App Indexing Test";
+  private static final String TITLE = "Firebase App Indexing Test";
   private static final String DESCRIPTION = "Test whether Google can index an app page";
   public ShowAppIndexingDialogAction() {
     super(TITLE, DESCRIPTION, AppIndexingIcons.FETCH_AS_GOOGLE);
