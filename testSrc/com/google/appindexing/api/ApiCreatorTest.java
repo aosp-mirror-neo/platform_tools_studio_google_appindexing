@@ -86,8 +86,9 @@ public class ApiCreatorTest extends AndroidTestCase {
   private static final String JAVA_FILE_NO_KEYWORD_SUPER = "src/NoKeywordSuper.java";
   private static final String JAVA_FILE_NO_KEYWORD_SUPER_AFTER = "src/NoKeywordSuper_after.java";
 
-  public ApiCreatorTest() {
-    super(false);
+  @Override
+  protected boolean providesCustomManifest() {
+    return true;
   }
 
   @Override
