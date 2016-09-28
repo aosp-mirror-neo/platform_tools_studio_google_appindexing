@@ -18,10 +18,8 @@ package com.google.appindexing.editor;
 import com.intellij.openapi.fileEditor.FileEditor;
 import com.intellij.openapi.fileEditor.FileEditorPolicy;
 import com.intellij.openapi.fileEditor.FileEditorProvider;
-import com.intellij.openapi.fileEditor.FileEditorState;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
-import org.jdom.Element;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -40,20 +38,6 @@ public class AppIndexingFileEditorProvider implements FileEditorProvider {
   @Override
   public FileEditor createEditor(Project project, VirtualFile virtualFile) {
     return new AppIndexingFileEditor((AppIndexingVirtualFile) virtualFile);
-  }
-
-  @Override
-  public void disposeEditor(@NotNull FileEditor fileEditor) {
-  }
-
-  @NotNull
-  @Override
-  public FileEditorState readState(@NotNull Element element, @NotNull Project project, @NotNull VirtualFile virtualFile) {
-    return FileEditorState.INSTANCE;
-  }
-
-  @Override
-  public void writeState(@NotNull FileEditorState fileEditorState, @NotNull Project project, @NotNull Element element) {
   }
 
   @NotNull
