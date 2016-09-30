@@ -29,6 +29,7 @@ import com.google.wireless.android.sdk.stats.AndroidStudioStats.AndroidStudioEve
 import com.google.wireless.android.sdk.stats.AndroidStudioStats.AndroidStudioEvent.EventCategory;
 import com.google.wireless.android.sdk.stats.AndroidStudioStats.AndroidStudioEvent.EventKind;
 import com.intellij.icons.AllIcons;
+import com.intellij.ide.BrowserUtil;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.diagnostic.Logger;
@@ -68,7 +69,10 @@ public class AppIndexingDialog extends DialogWrapper {
   private static final String DEEP_LINK_NOT_SPECIFIED_WARNING = "URL not provided";
   private static final String LANGUAGE_NOT_SPECIFIED_WARNING = "Language not provided";
   private static final String NO_LOGIN_WARNING = "Sign in with your Google account to test App Indexing";
+  private static final String HELP_URL = "https://developer.android.com/r/studio-ui/app-indexing-test.html";
   private static final Logger getLog() { return Logger.getInstance(FetchAsGoogleTask.class); }
+
+
 
   private JComboBox myLanguageComboBox;
   private JPanel myPanel;
@@ -241,13 +245,7 @@ public class AppIndexingDialog extends DialogWrapper {
 
   @Override
   protected void doHelpAction() {
-    try {
-      //TODO: Replace this link with a more targeted help page when it's available.
-      Desktop.getDesktop().browse(new URI("http://g.co/appindexing"));
-    } catch (Exception e) {
-      e.printStackTrace();
-      getLog().warn(e);
-    }
+    BrowserUtil.browse(HELP_URL);
   }
 
   private boolean verifyInput() {
