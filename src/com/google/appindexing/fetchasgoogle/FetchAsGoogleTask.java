@@ -280,7 +280,7 @@ public class FetchAsGoogleTask implements Runnable {
           @Override
           public void execute(@NotNull GradleInvocationResult result) {
             success.set(result.isBuildSuccessful());
-            gradleInvoker.removeAfterGradleInvocationTask(this);
+            gradleInvoker.remove(this);
             done.up();
           }
         };
@@ -294,7 +294,7 @@ public class FetchAsGoogleTask implements Runnable {
           SwingUtilities.invokeAndWait(new Runnable() {
             @Override
             public void run() {
-              gradleInvoker.addAfterGradleInvocationTask(afterTask);
+              gradleInvoker.add(afterTask);
               gradleInvoker.assemble(new Module[]{myModule}, GradleInvoker.TestCompileType.NONE);
             }
           });
