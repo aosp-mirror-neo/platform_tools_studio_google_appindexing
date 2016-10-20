@@ -21,8 +21,8 @@ import com.android.build.OutputFile;
 import com.android.builder.model.AndroidArtifact;
 import com.android.builder.model.AndroidArtifactOutput;
 import com.android.tools.idea.gradle.AndroidGradleModel;
-import com.android.tools.idea.gradle.invoker.GradleInvocationResult;
-import com.android.tools.idea.gradle.invoker.GradleInvoker;
+import com.android.tools.idea.gradle.project.build.invoker.GradleInvocationResult;
+import com.android.tools.idea.gradle.project.build.invoker.GradleBuildInvoker;
 import com.android.tools.idea.gradle.project.GradleSyncListener;
 import com.android.tools.idea.gradle.project.sync.GradleSyncInvoker;
 import com.android.tools.idea.gradle.project.sync.GradleSyncState;
@@ -275,12 +275,12 @@ public class FetchAsGoogleTask implements Runnable {
           return false;
         }
 
-        final GradleInvoker gradleInvoker = GradleInvoker.getInstance(myProject);
-        final GradleInvoker.AfterGradleInvocationTask afterTask = new GradleInvoker.AfterGradleInvocationTask() {
+        final GradleBuildInvoker gradleBuildInvoker = GradleBuildInvoker.getInstance(myProject);
+        final GradleBuildInvoker.AfterGradleInvocationTask afterTask = new GradleBuildInvoker.AfterGradleInvocationTask() {
           @Override
           public void execute(@NotNull GradleInvocationResult result) {
             success.set(result.isBuildSuccessful());
-            gradleInvoker.remove(this);
+            gradleBuildInvoker.remove(this);
             done.up();
           }
         };
@@ -294,8 +294,8 @@ public class FetchAsGoogleTask implements Runnable {
           SwingUtilities.invokeAndWait(new Runnable() {
             @Override
             public void run() {
-              gradleInvoker.add(afterTask);
-              gradleInvoker.assemble(new Module[]{myModule}, GradleInvoker.TestCompileType.NONE);
+              gradleBuildInvoker.add(afterTask);
+              gradleBuildInvoker.assemble(new Module[]{myModule}, GradleBuildInvoker.TestCompileType.NONE);
             }
           });
           done.waitFor();
