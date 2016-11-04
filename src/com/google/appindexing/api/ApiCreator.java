@@ -974,12 +974,12 @@ public final class ApiCreator {
    * @param name               The method name.
    * @param parametersTypeName The type name of the parameters in the specific method.
    * @param psiClass           The class to find method in.
-   * @return The code block body of the method.
+   * @return The code block body of the method, which will be null if no method is found with designated name or parameters.
    */
   @Nullable
-  private static PsiCodeBlock getMethodBodyByName(@NotNull String name,
-                                                  @NotNull List<String> parametersTypeName,
-                                                  @NotNull PsiClass psiClass) {
+  public static PsiCodeBlock getMethodBodyByName(@NotNull String name,
+                                                 @NotNull List<String> parametersTypeName,
+                                                 @NotNull PsiClass psiClass) {
     PsiMethod[] psiMethods = psiClass.findMethodsByName(name, false);
     for (PsiMethod psiMethod : psiMethods) {
       PsiType[] types = psiMethod.getSignature(PsiSubstitutor.EMPTY).getParameterTypes();
@@ -1056,7 +1056,7 @@ public final class ApiCreator {
    * @param className  The name of the class to be imported.
    * @return True if an class has been imported.
    */
-  private static boolean hasImportStatement(@NotNull PsiImportList importList, @NotNull String className) {
+  public static boolean hasImportStatement(@NotNull PsiImportList importList, @NotNull String className) {
     String packageName = className.substring(0, className.lastIndexOf('.'));
     PsiImportStatement singleImport = importList.findSingleClassImportStatement(className);
     PsiImportStatement onDemandImport = importList.findOnDemandImportStatement(packageName);
