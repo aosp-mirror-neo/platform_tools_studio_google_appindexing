@@ -20,7 +20,7 @@ import com.android.annotations.VisibleForTesting;
 import com.android.build.OutputFile;
 import com.android.builder.model.AndroidArtifact;
 import com.android.builder.model.AndroidArtifactOutput;
-import com.android.tools.idea.gradle.AndroidGradleModel;
+import com.android.tools.idea.gradle.project.model.AndroidModuleModel;
 import com.android.tools.idea.gradle.project.build.invoker.GradleInvocationResult;
 import com.android.tools.idea.gradle.project.build.invoker.GradleBuildInvoker;
 import com.android.tools.idea.gradle.project.sync.GradleSyncListener;
@@ -312,7 +312,7 @@ public class FetchAsGoogleTask implements Runnable {
       File apkFile = null;
       AndroidFacet facet = AndroidFacet.getInstance(myModule);
       if (facet != null) {
-        AndroidGradleModel model = AndroidGradleModel.get(facet);
+        AndroidModuleModel model = AndroidModuleModel.get(facet);
         if (model != null) {
           AndroidArtifact artifact = model.getMainArtifact();
           for (AndroidArtifactOutput output : artifact.getOutputs()) {

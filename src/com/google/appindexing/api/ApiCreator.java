@@ -22,7 +22,7 @@ import com.android.builder.model.AndroidLibrary;
 import com.android.builder.model.Dependencies;
 import com.android.builder.model.MavenCoordinates;
 import com.android.ide.common.repository.GradleCoordinate;
-import com.android.tools.idea.gradle.AndroidGradleModel;
+import com.android.tools.idea.gradle.project.model.AndroidModuleModel;
 import com.android.tools.idea.gradle.dsl.model.GradleBuildModel;
 import com.android.tools.idea.gradle.dsl.model.dependencies.ArtifactDependencyModel;
 import com.android.tools.idea.gradle.dsl.model.dependencies.ArtifactDependencySpec;
@@ -288,7 +288,7 @@ public final class ApiCreator {
   }
 
   private void getGmsDependencyVersion() throws ApiCreatorException {
-    AndroidGradleModel model = AndroidGradleModel.get(myModule);
+    AndroidModuleModel model = AndroidModuleModel.get(myModule);
     if (model == null) {
       throw new ApiCreatorException("AndroidGradleModel not found.");
     }
