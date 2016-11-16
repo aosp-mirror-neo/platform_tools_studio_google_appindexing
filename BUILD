@@ -1,0 +1,38 @@
+load("//tools/base/bazel:bazel.bzl", "iml_module")
+
+iml_module(
+    name = "google-appindexing",
+    srcs = ["src"],
+    resources = ["resources"],
+    tags = ["managed"],
+    test_srcs = ["testSrc"],
+    test_tags = ["manual"],
+    # do not sort: must match IML order
+    deps = [
+        "//tools/idea/.idea/libraries:Guava",
+        "//tools/adt/idea:android[module]",
+        "//tools/adt/idea/android-test-framework:android-test-framework[module, test]",
+        "//tools/idea/.idea/libraries:JUnit4[test]",
+        "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as[module]",
+        "//tools:idea.core-api[module]",
+        "//tools:idea.editor-ui-api[module]",
+        "//tools:idea.analysis-api[module]",
+        "//tools:idea.indexing-api[module]",
+        "//tools:idea.xml-psi-api[module]",
+        "//tools:idea.projectModel-api[module]",
+        "//tools:idea.platform-impl_and_others[module]",
+        "//tools:idea.lang-api[module]",
+        "//tools:idea.java-psi-api[module]",
+        "//tools:idea.java-psi-impl[module]",
+        "//tools:idea.groovy-psi[module]",
+        "//tools/idea/.idea/libraries:google-api-java-client",
+        "//tools/studio/google/appindexing/lib:fetchasgoogle",
+        "//tools:idea.java-analysis-impl[module]",
+        "//tools:idea.openapi[module]",
+        "//tools:idea.java-impl[module]",
+        "//tools:idea.compiler-impl_and_others[module]",
+        "//tools/idea/.idea/libraries:mockito[test]",
+        "//tools/analytics-library:analytics-protos[module]",
+        "//tools/analytics-library:analytics-tracker[module]",
+    ],
+)
