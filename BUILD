@@ -11,7 +11,7 @@ iml_module(
     # do not sort: must match IML order
     deps = [
         "//tools/idea/.idea/libraries:Guava",
-        "//tools/adt/idea:android[module]",
+        "//tools/adt/idea/android[module]",
         "//tools/adt/idea/android-test-framework[module, test]",
         "//tools/idea/.idea/libraries:JUnit4[test]",
         "//tools/studio/google/cloud/tools/google-login-plugin:google-login-as[module]",
