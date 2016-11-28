@@ -2,8 +2,7 @@ package com.example.creation;
 
 import android.app.Activity;
 
-import com.google.android.gms.appindexing.*;
-import com.google.android.gms.common.api.*;
+import com.google.firebase.appindexing.*;
 
 public class MainActivity extends Activity {
   <caret>

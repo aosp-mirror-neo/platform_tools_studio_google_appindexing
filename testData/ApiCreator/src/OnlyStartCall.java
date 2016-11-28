@@ -10,20 +10,12 @@ import com.google.android.gms.common.api.GoogleApiClient;
 
 public class MainActivity extends Activity {
   <caret>
-  private GoogleApiClient client;
-
-  @Override
-  protected void onCreate(Bundle savedInstanceState) {
-    super.onCreate(savedInstanceState);
-    client = new GoogleApiClient.Builder(this).addApi(AppIndex.API).build();
-  }
+  private GoogleApiClient client = new GoogleApiClient.Builder(this).build();
 
   @Override
   public void onStart() {
     super.onStart();
-    client.connect();
-    Action viewAction;
-    AppIndex.AppIndexApi.start(client, viewAction);
+    FirebaseUserActions.getInstance().start(getIndexApiAction());
   }
 
   @Override
