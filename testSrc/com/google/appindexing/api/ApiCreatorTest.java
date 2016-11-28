@@ -17,7 +17,6 @@ package com.google.appindexing.api;
 
 import com.google.common.base.CharMatcher;
 import com.google.common.base.Splitter;
-
 import com.intellij.codeInsight.template.impl.TemplateManagerImpl;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.PathManager;
@@ -27,29 +26,17 @@ import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiManager;
 import com.intellij.psi.codeStyle.CodeStyleSettings;
 import com.intellij.psi.codeStyle.CodeStyleSettingsManager;
-import com.intellij.psi.xml.XmlFile;
 import org.jetbrains.android.AndroidTestCase;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 public class ApiCreatorTest extends AndroidTestCase {
   private static final String BASE_PATH = PathManager.getHomePath() + "/../studio/google/appindexing/testData/ApiCreator";
 
   private static final String ANDROID_MANIFEST = "AndroidManifest.xml";
-  private static final String ANDROID_MANIFEST_AFTER = "AndroidManifest_after.xml";
-  private static final String ANDROID_MANIFEST_HAS_GMS_TAG = "has_gms_tag.xml";
-  private static final String BUILD_GRADLE = "build.gradle";
-  private static final String BUILD_GRADLE_AFTER = "build_after.gradle";
-  private static final String BUILD_GRADLE_HAS_APP_INDEXING_DEPENDENCY = "has_app_indexing_dependency.gradle";
-  private static final String BUILD_GRADLE_LOW_VERSION_APP_INDEXING_DEPENDENCY = "low_version_app_indexing_dependency.gradle";
-  private static final String BUILD_GRADLE_LOW_VERSION_APP_INDEXING_DEPENDENCY_AFTER = "low_version_app_indexing_dependency_after.gradle";
-  private static final String BUILD_GRADLE_LOW_VERSION_PLAY_SERVICES_DEPENDENCY = "low_version_play_services_dependency.gradle";
-  private static final String BUILD_GRADLE_LOW_VERSION_PLAY_SERVICES_DEPENDENCY_AFTER = "low_version_play_services_dependency_after.gradle";
   private static final String CARET_NOT_IN_JAVA_FILE = "caret_not_in_java_file.xml";
   private static final String JAVA_FILE_CARET_OUTSIDE_ACTIVITY = "src/CaretOutsideActivity.java";
   private static final String JAVA_FILE_NOT_ACTIVITY = "src/NotActivity.java";
   private static final String JAVA_FILE_HAS_APP_INDEXING_START_AND_END = "src/HasAppIndexingStartAndEnd.java";
-  private static final String JAVA_FILE_HAS_APP_INDEXING_VIEW_AND_VIEW_END = "src/HasAppIndexingViewAndViewEnd.java";
   private static final String JAVA_FILE_SPECIAL_STATEMENT = "src/SpecialStatement.java";
   private static final String JAVA_FILE_EMPTY_ACTIVITY = "src/EmptyActivity.java";
   private static final String JAVA_FILE_EMPTY_ACTIVITY_AFTER = "src/EmptyActivity_after.java";
@@ -57,34 +44,16 @@ public class ApiCreatorTest extends AndroidTestCase {
   private static final String JAVA_FILE_CONFLICT_IMPORTS_AFTER = "src/ConflictImports_after.java";
   private static final String JAVA_FILE_WILD_CARD_IMPORTS = "src/WildCardImports.java";
   private static final String JAVA_FILE_WILD_CARD_IMPORTS_AFTER = "src/WildCardImports_after.java";
-  private static final String JAVA_FILE_ONLY_START_CALL_AND_ADJUST_CLIENT_FIELD_INITIALIZER =
-    "src/OnlyStartCallAndAdjustClientFieldInitializer.java";
-  private static final String JAVA_FILE_ONLY_START_CALL_AND_ADJUST_CLIENT_FIELD_INITIALIZER_AFTER =
-    "src/OnlyStartCallAndAdjustClientFieldInitializer_after.java";
-  private static final String JAVA_FILE_ONLY_END_CALL_AND_ADJUST_CLIENT_INITIALIZING_STATEMENT =
-    "src/OnlyEndCallAndAdjustClientInitializingStatement.java";
-  private static final String JAVA_FILE_ONLY_END_CALL_AND_ADJUST_CLIENT_INITIALIZING_STATEMENT_AFTER =
-    "src/OnlyEndCallAndAdjustClientInitializingStatement_after.java";
-  private static final String JAVA_FILE_ONLY_VIEW_CALL = "src/OnlyViewCall.java";
-  private static final String JAVA_FILE_ONLY_VIEW_CALL_AFTER = "src/OnlyViewCall_after.java";
-  private static final String JAVA_FILE_ONLY_VIEW_END_CALL = "src/OnlyViewEndCall.java";
-  private static final String JAVA_FILE_ONLY_VIEW_END_CALL_AFTER = "src/OnlyViewEndCall_after.java";
-  private static final String JAVA_FILE_ACTION_NOT_INITIALIZED = "src/ActionNotInitialized.java";
-  private static final String JAVA_FILE_ACTION_NOT_INITIALIZED_AFTER = "src/ActionNotInitialized_after.java";
-  private static final String JAVA_FILE_CLIENT_FIELD = "src/ClientField.java";
-  private static final String JAVA_FILE_CLIENT_FIELD_AFTER = "src/ClientField_after.java";
-  private static final String JAVA_FILE_CLIENT_LOCAL_VARIABLE = "src/ClientLocalVariable.java";
-  private static final String JAVA_FILE_CLIENT_LOCAL_VARIABLE_FIELD_AFTER = "src/ClientLocalVariable_after.java";
-  private static final String JAVA_FILE_CLIENT_NOT_INITIALIZED = "src/ClientNotInitialized.java";
-  private static final String JAVA_FILE_CLIENT_NOT_INITIALIZED_AFTER = "src/ClientNotInitialized_after.java";
-  private static final String JAVA_FILE_CLIENT_INITIALIZED_WITHOUT_BUILDER = "src/ClientInitializedWithoutBuilder.java";
-  private static final String JAVA_FILE_CLIENT_INITIALIZED_WITHOUT_BUILDER_AFTER = "src/ClientInitializedWithoutBuilder_after.java";
-  private static final String JAVA_FILE_CLIENT_IN_DECLARATION_STATEMENT = "src/ClientInDeclarationStatement.java";
-  private static final String JAVA_FILE_CLIENT_IN_DECLARATION_STATEMENT_AFTER = "src/ClientInDeclarationStatement_after.java";
+  private static final String JAVA_FILE_ONLY_START_CALL = "src/OnlyStartCall.java";
+  private static final String JAVA_FILE_ONLY_START_CALL_AFTER = "src/OnlyStartCall_after.java";
+  private static final String JAVA_FILE_ONLY_END_CALL = "src/OnlyEndCall.java";
+  private static final String JAVA_FILE_ONLY_END_CALL_AFTER = "src/OnlyEndCall_after.java";
   private static final String JAVA_FILE_OVERRIDE_METHOD = "src/OverrideMethod.java";
   private static final String JAVA_FILE_OVERRIDE_METHOD_AFTER = "src/OverrideMethod_after.java";
   private static final String JAVA_FILE_NO_KEYWORD_SUPER = "src/NoKeywordSuper.java";
   private static final String JAVA_FILE_NO_KEYWORD_SUPER_AFTER = "src/NoKeywordSuper_after.java";
+  private static final String JAVA_FILE_CONFLICT_METHOD_NAME = "src/ConflictGetActionMethodName.java";
+  private static final String JAVA_FILE_CONFLICT_METHOD_NAME_AFTER = "src/ConflictGetActionMethodName_after.java";
 
   @Override
   protected boolean providesCustomManifest() {
@@ -108,33 +77,6 @@ public class ApiCreatorTest extends AndroidTestCase {
     CodeStyleSettingsManager.getInstance().dropTemporarySettings();
   }
 
-  public void testNoAppIndexingDependencyInGradle() throws Exception {
-    doGradleFileTest(BUILD_GRADLE, BUILD_GRADLE_AFTER, null, true);
-  }
-
-  public void testHasAppIndexingDependencyInGradle() throws Exception {
-    doGradleFileTest(BUILD_GRADLE_HAS_APP_INDEXING_DEPENDENCY, BUILD_GRADLE_AFTER, "8.4.0", false);
-  }
-
-  public void testLowVersionAppIndexingDependencyInGradle() throws Exception {
-    doGradleFileTest(BUILD_GRADLE_LOW_VERSION_APP_INDEXING_DEPENDENCY, BUILD_GRADLE_LOW_VERSION_APP_INDEXING_DEPENDENCY_AFTER, "6.5.0",
-                     true);
-  }
-
-  public void testLowVersionPlayServicesDependencyInGradle() throws Exception {
-    doGradleFileTest(BUILD_GRADLE_LOW_VERSION_PLAY_SERVICES_DEPENDENCY, BUILD_GRADLE_LOW_VERSION_PLAY_SERVICES_DEPENDENCY_AFTER, "6.5.0",
-                     true);
-  }
-
-
-  public void testNoGmsTagInAndroidManifest() throws Exception {
-    doManifestFileTest(ANDROID_MANIFEST, ANDROID_MANIFEST_AFTER);
-  }
-
-  public void testHasGmsTagInAndroidManifest() throws Exception {
-    doManifestFileTest(ANDROID_MANIFEST_HAS_GMS_TAG, ANDROID_MANIFEST_AFTER);
-  }
-
   public void testCaretInAndroidManifest() throws Exception {
     doEnableTest(CARET_NOT_IN_JAVA_FILE, false);
   }
@@ -151,10 +93,6 @@ public class ApiCreatorTest extends AndroidTestCase {
     doEnableTest(JAVA_FILE_HAS_APP_INDEXING_START_AND_END, false);
   }
 
-  public void testHasAppIndexingApiViewAndViewEnd() throws Exception {
-    doEnableTest(JAVA_FILE_HAS_APP_INDEXING_VIEW_AND_VIEW_END, false);
-  }
-
   /**
    * The app indexing APIs are used in special statements,
    * such as block statements, declaration statements and loop statement.
@@ -162,7 +100,6 @@ public class ApiCreatorTest extends AndroidTestCase {
   public void testSpecialStatement() throws Exception {
     doEnableTest(JAVA_FILE_SPECIAL_STATEMENT, false);
   }
-
 
   public void testEmptyActivity() throws Exception {
     doJavaFileTest(JAVA_FILE_EMPTY_ACTIVITY, JAVA_FILE_EMPTY_ACTIVITY_AFTER);
@@ -176,46 +113,12 @@ public class ApiCreatorTest extends AndroidTestCase {
     doJavaFileTest(JAVA_FILE_WILD_CARD_IMPORTS, JAVA_FILE_WILD_CARD_IMPORTS_AFTER);
   }
 
-  public void testOnlyAppIndexingStartAndAdjustGoogleApiClientFieldInitializer() throws Exception {
-    doJavaFileTest(JAVA_FILE_ONLY_START_CALL_AND_ADJUST_CLIENT_FIELD_INITIALIZER,
-                   JAVA_FILE_ONLY_START_CALL_AND_ADJUST_CLIENT_FIELD_INITIALIZER_AFTER);
+  public void testOnlyAppIndexingStart() throws Exception {
+    doJavaFileTest(JAVA_FILE_ONLY_START_CALL, JAVA_FILE_ONLY_START_CALL_AFTER);
   }
 
-  public void testOnlyAppIndexingEndAndAdjustClientInitializingStatement() throws Exception {
-    doJavaFileTest(JAVA_FILE_ONLY_END_CALL_AND_ADJUST_CLIENT_INITIALIZING_STATEMENT,
-                   JAVA_FILE_ONLY_END_CALL_AND_ADJUST_CLIENT_INITIALIZING_STATEMENT_AFTER);
-  }
-
-  public void testOnlyAppIndexingView() throws Exception {
-    doJavaFileTest(JAVA_FILE_ONLY_VIEW_CALL, JAVA_FILE_ONLY_VIEW_CALL_AFTER);
-  }
-
-  public void testOnlyAppIndexingViewEnd() throws Exception {
-    doJavaFileTest(JAVA_FILE_ONLY_VIEW_END_CALL, JAVA_FILE_ONLY_VIEW_END_CALL_AFTER);
-  }
-
-  public void testGoogleApiActionNotInitialized() throws Exception {
-    doJavaFileTest(JAVA_FILE_ACTION_NOT_INITIALIZED, JAVA_FILE_ACTION_NOT_INITIALIZED_AFTER);
-  }
-
-  public void testWithGoogleApiClientField() throws Exception {
-    doJavaFileTest(JAVA_FILE_CLIENT_FIELD, JAVA_FILE_CLIENT_FIELD_AFTER);
-  }
-
-  public void testWithGoogleApiClientLocalVariable() throws Exception {
-    doJavaFileTest(JAVA_FILE_CLIENT_LOCAL_VARIABLE, JAVA_FILE_CLIENT_LOCAL_VARIABLE_FIELD_AFTER);
-  }
-
-  public void testGoogleApiClientNotInitialized() throws Exception {
-    doJavaFileTest(JAVA_FILE_CLIENT_NOT_INITIALIZED, JAVA_FILE_CLIENT_NOT_INITIALIZED_AFTER);
-  }
-
-  public void testGoogleApiClientInitializedWithoutBuilder() throws Exception {
-    doJavaFileTest(JAVA_FILE_CLIENT_INITIALIZED_WITHOUT_BUILDER, JAVA_FILE_CLIENT_INITIALIZED_WITHOUT_BUILDER_AFTER);
-  }
-
-  public void testGetGoogleApiClientFromDeclarationStatement() throws Exception {
-    doJavaFileTest(JAVA_FILE_CLIENT_IN_DECLARATION_STATEMENT, JAVA_FILE_CLIENT_IN_DECLARATION_STATEMENT_AFTER);
+  public void testOnlyAppIndexingEnd() throws Exception {
+    doJavaFileTest(JAVA_FILE_ONLY_END_CALL, JAVA_FILE_ONLY_END_CALL_AFTER);
   }
 
   public void testWithOverridingMethod() throws Exception {
@@ -227,6 +130,13 @@ public class ApiCreatorTest extends AndroidTestCase {
    */
   public void testNoKeywordSuper() throws Exception {
     doJavaFileTest(JAVA_FILE_NO_KEYWORD_SUPER, JAVA_FILE_NO_KEYWORD_SUPER_AFTER);
+  }
+
+  /**
+   * Tests class with conflicted method name.
+   */
+  public void testConflictMethodName() throws Exception {
+    doJavaFileTest(JAVA_FILE_CONFLICT_METHOD_NAME, JAVA_FILE_CONFLICT_METHOD_NAME_AFTER);
   }
 
   /**
@@ -244,7 +154,7 @@ public class ApiCreatorTest extends AndroidTestCase {
    * Test for creation in Java source file.
    */
   private void doJavaFileTest(@NotNull String testFilePath, @NotNull String expectedFilePath) {
-    doEnableTest(testFilePath, true);
+    myFixture.configureByFiles(testFilePath);
     myFixture.copyFileToProject(ANDROID_MANIFEST);
     final ApiCreator creator = new ApiCreator(myFixture.getProject(), myFixture.getEditor(), myFixture.getFile());
     CommandProcessor.getInstance().executeCommand(null, new Runnable() {
@@ -253,11 +163,12 @@ public class ApiCreatorTest extends AndroidTestCase {
         ApplicationManager.getApplication().runWriteAction(new Runnable() {
           @Override
           public void run() {
-            creator.insertAppIndexingApiCodeInJavaFile(creator.getDeepLinkOfActivity(), false);
+            creator.insertAppIndexingApiCodeInJavaFile(creator.getDeepLinkOfActivity());
           }
         });
       }
     }, null, null);
+
     VirtualFile expectedFile = myFixture.copyFileToProject(expectedFilePath);
     PsiFile expectedPsiFile = PsiManager.getInstance(myFixture.getProject()).findFile(expectedFile);
     assertNotNull(expectedPsiFile);
@@ -265,62 +176,6 @@ public class ApiCreatorTest extends AndroidTestCase {
     assertEquals(normalizedTestFile, getNormalizedContent(expectedPsiFile));
   }
 
-  /**
-   * Test for creation in build.gradle file.
-   */
-  private void doGradleFileTest(@NotNull String testFilePath,
-                                @NotNull String expectedFilePath,
-                                @Nullable final String version,
-                                final boolean needSync) {
-    VirtualFile testVirtual = myFixture.copyFileToProject(testFilePath, getGradleRelativePath());
-    myFixture.configureByFile(JAVA_FILE_EMPTY_ACTIVITY); // This file is not used. It's for opening editor.
-
-    final ApiCreator creator = new ApiCreator(myFixture.getProject(), myFixture.getEditor(), myFixture.getFile());
-    creator.setGmsLibVersion(version);
-    CommandProcessor.getInstance().executeCommand(null, new Runnable() {
-      @Override
-      public void run() {
-        ApplicationManager.getApplication().runWriteAction(new Runnable() {
-          @Override
-          public void run() {
-            try {
-              assertEquals(creator.insertGmsCompileDependencyInGradleIfNeeded(), needSync);
-            }
-            catch (ApiCreator.ApiCreatorException e) {
-              e.printStackTrace();
-              fail();
-            }
-          }
-        });
-      }
-    }, null, null);
-
-    PsiFile testPsi = PsiManager.getInstance(myFixture.getProject()).findFile(testVirtual);
-    PsiFile expectedPsi = myFixture.configureByFile(expectedFilePath);
-    assertNotNull(testPsi);
-    assertEquals(getNormalizedContent(testPsi), getNormalizedContent(expectedPsi));
-  }
-
-  /**
-   * Test for creation in AndroidManifest.xml file.
-   */
-  private void doManifestFileTest(@NotNull String testFilePath, @NotNull String expectedFilePath) {
-    PsiFile[] files = myFixture.configureByFiles(testFilePath, expectedFilePath);
-    final ApiCreator creator = new ApiCreator(myFixture.getProject(), myFixture.getEditor(), myFixture.getFile());
-    CommandProcessor.getInstance().executeCommand(null, new Runnable() {
-      @Override
-      public void run() {
-        ApplicationManager.getApplication().runWriteAction(new Runnable() {
-          @Override
-          public void run() {
-            assertTrue(myFixture.getFile() instanceof XmlFile);
-            creator.insertGmsVersionTagInManifestIfNeeded((XmlFile)myFixture.getFile());
-          }
-        });
-      }
-    }, null, null);
-    assertEquals(getNormalizedContent(myFixture.getFile()), getNormalizedContent(files[1]));
-  }
 
   /**
    * Normalizes file content: remove java.lang imports, comments, white space and line terminators.
