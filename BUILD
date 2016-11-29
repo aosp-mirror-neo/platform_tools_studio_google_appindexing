@@ -33,7 +33,7 @@ iml_module(
         "//tools:idea.java-impl[module]",
         "//tools:idea.compiler-impl_and_others[module]",
         "//tools/idea/.idea/libraries:mockito[test]",
-        "//tools/analytics-library:analytics-protos[module]",
-        "//tools/analytics-library:analytics-tracker[module]",
+        "//tools/analytics-library/protos:analytics-protos[module]",
+        "//tools/analytics-library/tracker:analytics-tracker[module]",
     ],
 )
