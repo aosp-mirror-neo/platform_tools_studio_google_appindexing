@@ -1,11 +1,9 @@
 package com.example.creation;
 
 import android.app.Activity;
-import android.net.Uri;
-import android.os.Bundle;
 
-import com.google.android.gms.appindexing.*;
-import com.google.android.gms.common.api.*;
+import com.google.firebase.appindexing.*;
+import com.google.firebase.appindexing.builders.Actions;
 
 public class MainActivity extends Activity {
 
@@ -13,30 +11,8 @@ public class MainActivity extends Activity {
    * ATTENTION: This was auto-generated to implement the App Indexing API.
    * See https://g.co/AppIndexing/AndroidStudio for more information.
    */
-  private GoogleApiClient client;
-
-  @Override
-  protected void onCreate(Bundle savedInstanceState) {
-    super.onCreate(savedInstanceState);
-    // ATTENTION: This was auto-generated to implement the App Indexing API.
-    // See https://g.co/AppIndexing/AndroidStudio for more information.
-    client = new GoogleApiClient.Builder(this).addApi(AppIndex.API).build();
-  }
-
-  /**
-   * ATTENTION: This was auto-generated to implement the App Indexing API.
-   * See https://g.co/AppIndexing/AndroidStudio for more information.
-   */
   public Action getIndexApiAction() {
-    Thing object = new Thing.Builder()
-      .setName("Main Page") // TODO: Define a title for the content shown.
-      // TODO: Make sure this auto-generated URL is correct.
-      .setUrl(Uri.parse("http://www.example.com/main"))
-      .build();
-    return new Action.Builder(Action.TYPE_VIEW)
-      .setObject(object)
-      .setActionStatus(Action.STATUS_TYPE_COMPLETED)
-      .build();
+    return Actions.newView("Main", "http://www.example.com/main");
   }
 
   @Override
@@ -45,17 +21,14 @@ public class MainActivity extends Activity {
 
     // ATTENTION: This was auto-generated to implement the App Indexing API.
     // See https://g.co/AppIndexing/AndroidStudio for more information.
-    client.connect();
-    AppIndex.AppIndexApi.start(client, getIndexApiAction());
+    FirebaseUserActions.getInstance().start(getIndexApiAction());
   }
 
   @Override
   public void onStop() {
-    super.onStop();
-
     // ATTENTION: This was auto-generated to implement the App Indexing API.
     // See https://g.co/AppIndexing/AndroidStudio for more information.
-    AppIndex.AppIndexApi.end(client, getIndexApiAction());
-    client.disconnect();
+    FirebaseUserActions.getInstance().end(getIndexApiAction());
+    super.onStop();
   }
 }

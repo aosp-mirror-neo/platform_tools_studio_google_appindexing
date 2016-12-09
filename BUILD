@@ -35,5 +35,6 @@ iml_module(
         "//tools/idea/.idea/libraries:mockito[test]",
         "//tools/analytics-library/protos:analytics-protos[module]",
         "//tools/analytics-library/tracker:analytics-tracker[module]",
+        "//tools/adt/idea/android-plugin[module]",
     ],
 )
