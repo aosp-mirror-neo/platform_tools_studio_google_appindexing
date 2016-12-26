@@ -24,6 +24,7 @@ import com.google.api.services.fetchasgoogle_pa.FetchasgooglePa;
 import com.google.api.services.fetchasgoogle_pa.model.*;
 import com.google.gct.login.CredentialedUser;
 import com.google.gct.login.GoogleLogin;
+import com.intellij.openapi.diagnostic.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -55,9 +56,7 @@ public class FetchAsGoogleClient {
   private static final String STATUS_KEY = "status";
   private static final String URL_KEY = "url";
   private static final String ADDITIONAL_URLS_KEY = "additionalUrls";
-  private static final String GENERIC_ERROR_INFO_KEY = "genericErrorInfo";
   private static final String OK_STATUS = "OK";
-  private static final String INTENT_URI_NOT_SUPPORTED_REASON = "INTENT_URI_NOT_SUPPORTED";
   private static final int FETCH_TIME_INTERVAL_IN_MS = 5000;
 
   @NotNull
@@ -68,7 +67,7 @@ public class FetchAsGoogleClient {
     FetchasgooglePa stub = createStub();
     if (stub == null) {
       throw new FetchAsGoogleException(
-        "Could not find user credentials", FetchAsGoogleException.ErrorCode.NO_CREDENTIAL);
+        "Could not find user credentials", FetchAsGoogleTask.ErrorCode.NEED_SIGNIN);
     }
     return new FetchAsGoogleClient(stub);
   }
@@ -109,7 +108,7 @@ public class FetchAsGoogleClient {
     HttpResponse response = upload.executeUnparsed();
     if (response.getStatusCode() != 200) {
       throw new FetchAsGoogleException(
-        "Failed to upload Apk: " + response, FetchAsGoogleException.ErrorCode.UPLOAD_ERROR);
+        "Failed to upload Apk: " + response, FetchAsGoogleTask.ErrorCode.UPLOAD_APK_FAILED);
     }
 
     Apk feagApk = new Apk().setPackageId(packageId).setSource(UPLOAD_SOURCE);
@@ -130,14 +129,14 @@ public class FetchAsGoogleClient {
     Operation startFetchResult = startFetch(deepLink, packageId, apkId);
     if (startFetchResult == null) {
       throw new FetchAsGoogleException(
-        "Operation failed with an empty response", FetchAsGoogleException.ErrorCode.FETCH_ERROR);
+        "Operation failed with an empty response", FetchAsGoogleTask.ErrorCode.FETCH_RESULT_FAILED);
     }
 
     Operation result = null;
     String fetchToken = startFetchResult.getName();
     if (fetchToken == null || fetchToken.isEmpty()) {
       throw new FetchAsGoogleException(
-        "No fetch token returned", FetchAsGoogleException.ErrorCode.FETCH_ERROR);
+        "No fetch token returned", FetchAsGoogleTask.ErrorCode.FETCH_RESULT_FAILED);
     }
 
     do {
@@ -146,7 +145,7 @@ public class FetchAsGoogleClient {
       if (result == null) {
         throw new FetchAsGoogleException(
           "Operation failed with an empty response",
-          FetchAsGoogleException.ErrorCode.FETCH_ERROR);
+          FetchAsGoogleTask.ErrorCode.FETCH_RESULT_FAILED);
       }
       if (result.getDone() == null || !result.getDone()) {
         // Still pending of result, continue.
@@ -156,29 +155,27 @@ public class FetchAsGoogleClient {
       if (result.getError() != null) {
         throw new FetchAsGoogleException(
           "Operation failed with error status: " + result.getError(),
-          FetchAsGoogleException.ErrorCode.FETCH_ERROR);
+          FetchAsGoogleTask.ErrorCode.FETCH_RESULT_FAILED);
       }
       if (result.getResponse() == null) {
         throw new FetchAsGoogleException(
-          "Operation failed with an empty response", FetchAsGoogleException.ErrorCode.FETCH_ERROR);
+          "Operation failed with an empty response", FetchAsGoogleTask.ErrorCode.FETCH_RESULT_FAILED);
       }
       if (!result.getResponse().get(URL_TYPE_KEY).equals(URL_TYPE)) {
         throw new FetchAsGoogleException(
           "Operation response contains unexpected type: " + result.getResponse().get(URL_TYPE_KEY),
-          FetchAsGoogleException.ErrorCode.FETCH_ERROR);
+          FetchAsGoogleTask.ErrorCode.FETCH_RESULT_FAILED);
       }
       if (result.getResponse().get(STATUS_KEY) == null) {
         throw new FetchAsGoogleException(
-          "Operation failed with an empty status", FetchAsGoogleException.ErrorCode.FETCH_ERROR);
+          "Operation failed with an empty status", FetchAsGoogleTask.ErrorCode.FETCH_RESULT_FAILED);
       }
-      if (!result.getResponse().get(STATUS_KEY).equals(OK_STATUS)) {
-        if (INTENT_URI_NOT_SUPPORTED_REASON.equals(result.getResponse().get(GENERIC_ERROR_INFO_KEY))) {
-          throw new FetchAsGoogleException(
-            "Intent url not supported", FetchAsGoogleException.ErrorCode.INTENT_URL_NOT_SUPPORTED);
-        }
+      String status = (String)(result.getResponse().get(STATUS_KEY));
+      if (!OK_STATUS.equals(status)) {
+        Logger.getInstance(FetchAsGoogleClient.class).warn(status);
         throw new FetchAsGoogleException(
           "Operation failed with error status: " + result.getResponse().get(STATUS_KEY),
-          FetchAsGoogleException.ErrorCode.FETCH_ERROR);
+          FetchAsGoogleTask.ErrorCode.valueOf(status));
       }
     }
     while (result.getDone() == null || !result.getDone());
@@ -218,22 +215,16 @@ public class FetchAsGoogleClient {
   }
 
   public static class FetchAsGoogleException extends Exception {
-    public enum ErrorCode {
-      NO_CREDENTIAL,
-      UPLOAD_ERROR, // Error happen in uploading
-      FETCH_ERROR, // Error happen in fetching
-      INTENT_URL_NOT_SUPPORTED,
-    }
 
-    @NotNull ErrorCode myErrorCode;
+    @NotNull FetchAsGoogleTask.ErrorCode myErrorCode;
 
-    public FetchAsGoogleException(String message, @NotNull ErrorCode code) {
+    public FetchAsGoogleException(String message, @NotNull FetchAsGoogleTask.ErrorCode code) {
       super(message);
       myErrorCode = code;
     }
 
     @NotNull
-    public ErrorCode getErrorCode() {
+    public FetchAsGoogleTask.ErrorCode getErrorCode() {
       return myErrorCode;
     }
   }

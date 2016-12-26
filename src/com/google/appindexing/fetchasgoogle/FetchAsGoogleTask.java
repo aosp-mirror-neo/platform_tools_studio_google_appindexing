@@ -30,6 +30,7 @@ import com.google.api.services.fetchasgoogle_pa.model.ApkHolder;
 import com.google.api.services.fetchasgoogle_pa.model.FetchResponse;
 import com.google.appindexing.editor.AppIndexingVirtualFile;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleClient.FetchAsGoogleException;
+import com.google.appindexing.util.AppIndexingBundle;
 import com.google.appindexing.util.ManifestUtils;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ModalityState;
@@ -37,6 +38,7 @@ import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.xml.XmlFile;
 import com.intellij.psi.xml.XmlTag;
 import com.intellij.util.ThreeState;
@@ -71,6 +73,16 @@ public class FetchAsGoogleTask implements Runnable {
   private Date myCreatedTime;
   private UploadedApkManager myUploadedApkManager;
   private Helper myHelper;
+  private String myPackageId;
+
+
+  /**
+   * @return package id of the app for test. It could be null if the package id is failed to get from app manifest file.
+   */
+  @Nullable
+  public String getPackageId() {
+    return myPackageId;
+  }
 
   public enum Status {
     NOT_STARTED,
@@ -88,7 +100,22 @@ public class FetchAsGoogleTask implements Runnable {
     FETCH_RESULT_FAILED,
     NEED_SIGNIN,
     NETWORK_ERROR,
-    INTENT_URL_NOT_SUPPORTED,
+    URI_NOT_SUPPORTED,
+    UNKNOWN_URL,
+    UNKNOWN_APP_URI,
+    APK_NOT_FOUND,
+    BLACKLISTED_URL,
+    URL_INDEX_ERROR;
+
+    private final String message;
+
+    ErrorCode() {
+      this.message = AppIndexingBundle.message("app.indexing.fetch.as.google.test.error." + name());
+    }
+
+    public String getMessage() {
+      return message;
+    }
   }
 
   static public FetchAsGoogleTask createFetchAsGoogleTask(
@@ -116,7 +143,10 @@ public class FetchAsGoogleTask implements Runnable {
     return myStatus;
   }
 
-  @NotNull
+  /**
+   * @return error code of the task. If there is no error, just return null.
+   */
+  @Nullable
   public ErrorCode getErrorCode() {
     return myErrorCode;
   }
@@ -142,28 +172,13 @@ public class FetchAsGoogleTask implements Runnable {
     if (errorCode != null) {
       myErrorCode = errorCode;
     }
+    Logger.getInstance(FetchAsGoogleTask.class).warn(newStatus.toString());
     ApplicationManager.getApplication().invokeAndWait(new Runnable() {
       @Override
       public void run() {
         myVirtualFile.fireContentChange();
       }
     }, ModalityState.any());
-  }
-
-  @NotNull
-  private static ErrorCode getMappingErrorCode(@NotNull FetchAsGoogleException e) {
-    switch (e.getErrorCode()) {
-      case UPLOAD_ERROR:
-        return ErrorCode.UPLOAD_APK_FAILED;
-      case FETCH_ERROR:
-        return ErrorCode.FETCH_RESULT_FAILED;
-      case NO_CREDENTIAL:
-        return ErrorCode.NEED_SIGNIN;
-      case INTENT_URL_NOT_SUPPORTED:
-        return ErrorCode.INTENT_URL_NOT_SUPPORTED;
-      default:
-        return ErrorCode.UNKNOWN;
-    }
   }
 
   @Override
@@ -176,7 +191,6 @@ public class FetchAsGoogleTask implements Runnable {
         fileEditorManager.openFile(myVirtualFile, true);
       }
     }, ModalityState.any());
-
     try {
       if (myBuildApkToRun) {
         changeStatus(Status.BUILDING_APK);
@@ -190,17 +204,27 @@ public class FetchAsGoogleTask implements Runnable {
           return;
         }
         changeStatus(Status.FETCHING_RESULT);
-        myFetchResponse = myFetchAsGoogleClient.fetchAsGoogle(myDeepLink, myApkHolder.getApk().getPackageId(), myApkHolder.getApk().getApkId());
+        myPackageId = myApkHolder.getApk().getPackageId();
+        myFetchResponse =
+          myFetchAsGoogleClient.fetchAsGoogle(myDeepLink, myPackageId, myApkHolder.getApk().getApkId());
       }
       else {
         // Will use apk from Play Store for test.
         changeStatus(Status.FETCHING_RESULT);
-        myFetchResponse = myFetchAsGoogleClient.fetchAsGoogle(myDeepLink, myHelper.getPackageId(), null);
+        myPackageId = myHelper.getPackageId();
+        if (StringUtil.isNotEmpty(myPackageId)) {
+          myFetchResponse = myFetchAsGoogleClient.fetchAsGoogle(myDeepLink, myPackageId, null);
+          Logger.getInstance(FetchAsGoogleTask.class).warn(myFetchResponse.getStatus());
+        }
+        else {
+          changeStatus(Status.FAIL, ErrorCode.UPLOAD_APK_FAILED);
+          return;
+        }
       }
       changeStatus(Status.SUCCESS);
     }
     catch (FetchAsGoogleException e) {
-      changeStatus(Status.FAIL, getMappingErrorCode(e));
+      changeStatus(Status.FAIL, e.getErrorCode());
       logger.warn(e);
     }
     catch (IOException ex) {
