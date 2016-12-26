@@ -20,11 +20,11 @@ import com.android.annotations.VisibleForTesting;
 import com.android.build.OutputFile;
 import com.android.builder.model.AndroidArtifact;
 import com.android.builder.model.AndroidArtifactOutput;
-import com.android.tools.idea.gradle.project.model.AndroidModuleModel;
-import com.android.tools.idea.gradle.project.build.invoker.GradleInvocationResult;
 import com.android.tools.idea.gradle.project.build.invoker.GradleBuildInvoker;
-import com.android.tools.idea.gradle.project.sync.GradleSyncListener;
+import com.android.tools.idea.gradle.project.build.invoker.GradleInvocationResult;
+import com.android.tools.idea.gradle.project.model.AndroidModuleModel;
 import com.android.tools.idea.gradle.project.sync.GradleSyncInvoker;
+import com.android.tools.idea.gradle.project.sync.GradleSyncListener;
 import com.android.tools.idea.gradle.project.sync.GradleSyncState;
 import com.google.api.services.fetchasgoogle_pa.model.ApkHolder;
 import com.google.api.services.fetchasgoogle_pa.model.FetchResponse;
@@ -58,12 +58,12 @@ import java.util.concurrent.atomic.AtomicReference;
 public class FetchAsGoogleTask implements Runnable {
 
   private static final Logger logger = Logger.getInstance(FetchAsGoogleTask.class);
+  private final boolean myBuildApkToRun;
 
   private Status myStatus = Status.NOT_STARTED;
   private ErrorCode myErrorCode;
   private Project myProject;
   private String myDeepLink;
-  private SupportedLanguage.Language myLanguage;
   private AppIndexingVirtualFile myVirtualFile;
   private FetchAsGoogleClient myFetchAsGoogleClient;
   private ApkHolder myApkHolder;
@@ -92,23 +92,23 @@ public class FetchAsGoogleTask implements Runnable {
   }
 
   static public FetchAsGoogleTask createFetchAsGoogleTask(
-    @NotNull Project project, @NotNull Module module, @NotNull String deepLink, @NotNull SupportedLanguage.Language language)
+    @NotNull Project project, @NotNull Module module, @NotNull String deepLink, boolean buildApk)
     throws FetchAsGoogleException {
     return new FetchAsGoogleTask(
-      project, deepLink, language, FetchAsGoogleClient.createInstance(), UploadedApkManager.INSTANCE, new Helper(project, module));
+      project, deepLink, FetchAsGoogleClient.createInstance(), UploadedApkManager.INSTANCE, new Helper(project, module), buildApk);
   }
 
   @VisibleForTesting
-  FetchAsGoogleTask(@NotNull Project project, @NotNull String deepLink, @NotNull SupportedLanguage.Language language,
+  FetchAsGoogleTask(@NotNull Project project, @NotNull String deepLink,
                     @NotNull FetchAsGoogleClient fetchAsGoogleClient, @NotNull UploadedApkManager uploadedApkManager,
-                    @NotNull Helper helper) {
+                    @NotNull Helper helper, boolean buildApk) {
     myProject = project;
     myDeepLink = deepLink;
-    myLanguage = language;
     myCreatedTime = new Date();
     myFetchAsGoogleClient = fetchAsGoogleClient;
     myUploadedApkManager = uploadedApkManager;
     myHelper = helper;
+    myBuildApkToRun = buildApk;
   }
 
   @NotNull
@@ -126,11 +126,6 @@ public class FetchAsGoogleTask implements Runnable {
     return myCreatedTime;
   }
 
-  @NotNull
-  public SupportedLanguage.Language getLanguage() {
-    return myLanguage;
-  }
-
   public FetchResponse getFetchResponse() {
     return myFetchResponse;
   }
@@ -139,6 +134,9 @@ public class FetchAsGoogleTask implements Runnable {
     changeStatus(newStatus, null);
   }
 
+  /**
+   * Notify Result Panel of the latest status of the task to update UI.
+   */
   private void changeStatus(@NotNull Status newStatus, @Nullable ErrorCode errorCode) {
     myStatus = newStatus;
     if (errorCode != null) {
@@ -153,13 +151,18 @@ public class FetchAsGoogleTask implements Runnable {
   }
 
   @NotNull
-  private static ErrorCode getMappingErrorCode(FetchAsGoogleException e) {
+  private static ErrorCode getMappingErrorCode(@NotNull FetchAsGoogleException e) {
     switch (e.getErrorCode()) {
-      case UPLOAD_ERROR: return ErrorCode.UPLOAD_APK_FAILED;
-      case FETCH_ERROR: return ErrorCode.FETCH_RESULT_FAILED;
-      case NO_CREDENTIAL: return ErrorCode.NEED_SIGNIN;
-      case INTENT_URL_NOT_SUPPORTED: return ErrorCode.INTENT_URL_NOT_SUPPORTED;
-      default: return ErrorCode.UNKNOWN;
+      case UPLOAD_ERROR:
+        return ErrorCode.UPLOAD_APK_FAILED;
+      case FETCH_ERROR:
+        return ErrorCode.FETCH_RESULT_FAILED;
+      case NO_CREDENTIAL:
+        return ErrorCode.NEED_SIGNIN;
+      case INTENT_URL_NOT_SUPPORTED:
+        return ErrorCode.INTENT_URL_NOT_SUPPORTED;
+      default:
+        return ErrorCode.UNKNOWN;
     }
   }
 
@@ -174,30 +177,37 @@ public class FetchAsGoogleTask implements Runnable {
       }
     }, ModalityState.any());
 
-    changeStatus(Status.BUILDING_APK);
-    if (!myHelper.buildApk()) {
-      changeStatus(Status.FAIL, ErrorCode.BUILD_APK_FAILED);
-      return;
-    }
-
     try {
-      changeStatus(Status.UPLOADING_APK);
-      if (!uploadApkIfNeeded()) {
-        changeStatus(Status.FAIL, ErrorCode.UPLOAD_APK_FAILED);
-        return;
+      if (myBuildApkToRun) {
+        changeStatus(Status.BUILDING_APK);
+        if (!myHelper.buildApk()) {
+          changeStatus(Status.FAIL, ErrorCode.BUILD_APK_FAILED);
+          return;
+        }
+        changeStatus(Status.UPLOADING_APK);
+        if (!uploadApkIfNeeded()) {
+          changeStatus(Status.FAIL, ErrorCode.UPLOAD_APK_FAILED);
+          return;
+        }
+        changeStatus(Status.FETCHING_RESULT);
+        myFetchResponse = myFetchAsGoogleClient.fetchAsGoogle(myDeepLink, myApkHolder.getApk().getPackageId(), myApkHolder.getApk().getApkId());
       }
-
-      changeStatus(Status.FETCHING_RESULT);
-      myFetchResponse = myFetchAsGoogleClient.fetchAsGoogle(myDeepLink, myApkHolder, myLanguage.getCode());
-
+      else {
+        // Will use apk from Play Store for test.
+        changeStatus(Status.FETCHING_RESULT);
+        myFetchResponse = myFetchAsGoogleClient.fetchAsGoogle(myDeepLink, myHelper.getPackageId(), null);
+      }
       changeStatus(Status.SUCCESS);
-    } catch (FetchAsGoogleException e) {
+    }
+    catch (FetchAsGoogleException e) {
       changeStatus(Status.FAIL, getMappingErrorCode(e));
       logger.warn(e);
-    } catch (IOException ex) {
+    }
+    catch (IOException ex) {
       changeStatus(Status.FAIL, ErrorCode.NETWORK_ERROR);
       logger.warn(ex);
-    } catch (Exception exx) {
+    }
+    catch (Exception exx) {
       changeStatus(Status.FAIL, ErrorCode.UNKNOWN);
       logger.warn(exx);
     }
@@ -343,4 +353,3 @@ public class FetchAsGoogleTask implements Runnable {
     }
   }
 }
-

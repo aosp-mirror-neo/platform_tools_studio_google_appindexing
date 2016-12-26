@@ -73,8 +73,8 @@ public class FetchAsGoogleTaskTest extends TestCase {
     mockModule = mock(Module.class);
     mockApkFile = mock(File.class);
 
-    myFetchAsGoogleTask = new FetchAsGoogleTask(mockProject, DEEP_LINK, LANGUAGE,
-                                                mockFetchAsGoogleClient, mockUploadedApkManager, mockHelper);
+    myFetchAsGoogleTask = new FetchAsGoogleTask(mockProject, DEEP_LINK,
+                                                mockFetchAsGoogleClient, mockUploadedApkManager, mockHelper, true);
 
     when(mockApkFile.exists()).thenReturn(true);
     when(mockHelper.buildApk()).thenReturn(true);
@@ -83,7 +83,7 @@ public class FetchAsGoogleTaskTest extends TestCase {
     when(mockUploadedApkManager.hashApk(mockApkFile)).thenReturn(APK_HASH_BYTES);
     when(mockUploadedApkManager.getApkHolder(APK_HASH_BYTES)).thenReturn(null);
     when(mockFetchAsGoogleClient.uploadApk(PACKAGE_ID, mockApkFile)).thenReturn(APK_HOLDER);
-    when(mockFetchAsGoogleClient.fetchAsGoogle(DEEP_LINK, APK_HOLDER, LANGUAGE_CODE)).thenReturn(FETCH_RESPONSE);
+    when(mockFetchAsGoogleClient.fetchAsGoogle(DEEP_LINK, APK_HOLDER.getApk().getPackageId(), APK_HOLDER.getApk().getApkId())).thenReturn(FETCH_RESPONSE);
   }
 
   @Override
@@ -104,7 +104,7 @@ public class FetchAsGoogleTaskTest extends TestCase {
     verify(mockUploadedApkManager).addUploadedApk(APK_HASH_BYTES, APK_HOLDER);
 
     verify(mockFetchAsGoogleClient).uploadApk(PACKAGE_ID, mockApkFile);
-    verify(mockFetchAsGoogleClient).fetchAsGoogle(DEEP_LINK, APK_HOLDER, LANGUAGE_CODE);
+    verify(mockFetchAsGoogleClient).fetchAsGoogle(DEEP_LINK, APK_HOLDER.getApk().getPackageId(), APK_HOLDER.getApk().getApkId());
 
     assertEquals(SUCCESS, myFetchAsGoogleTask.getStatus());
   }
@@ -121,7 +121,7 @@ public class FetchAsGoogleTaskTest extends TestCase {
     verify(mockUploadedApkManager, never()).addUploadedApk(APK_HASH_BYTES, APK_HOLDER);
 
     verify(mockFetchAsGoogleClient, never()).uploadApk(PACKAGE_ID, mockApkFile);
-    verify(mockFetchAsGoogleClient).fetchAsGoogle(DEEP_LINK, APK_HOLDER, LANGUAGE_CODE);
+    verify(mockFetchAsGoogleClient).fetchAsGoogle(DEEP_LINK, APK_HOLDER.getApk().getPackageId(), APK_HOLDER.getApk().getApkId());
 
     assertEquals(SUCCESS, myFetchAsGoogleTask.getStatus());
   }
@@ -161,7 +161,7 @@ public class FetchAsGoogleTaskTest extends TestCase {
   }
 
   public void testNetworkError() throws Exception {
-    when(mockFetchAsGoogleClient.fetchAsGoogle(DEEP_LINK, APK_HOLDER, LANGUAGE_CODE)).thenThrow(new IOException());
+    when(mockFetchAsGoogleClient.fetchAsGoogle(DEEP_LINK, APK_HOLDER.getApk().getPackageId(), APK_HOLDER.getApk().getApkId())).thenThrow(new IOException());
     myFetchAsGoogleTask.run();
     verify(mockHelper).buildApk();
     verify(mockHelper).getApkFile();
@@ -172,14 +172,14 @@ public class FetchAsGoogleTaskTest extends TestCase {
     verify(mockUploadedApkManager).addUploadedApk(APK_HASH_BYTES, APK_HOLDER);
 
     verify(mockFetchAsGoogleClient).uploadApk(PACKAGE_ID, mockApkFile);
-    verify(mockFetchAsGoogleClient).fetchAsGoogle(DEEP_LINK, APK_HOLDER, LANGUAGE_CODE);
+    verify(mockFetchAsGoogleClient).fetchAsGoogle(DEEP_LINK, APK_HOLDER.getApk().getPackageId(), APK_HOLDER.getApk().getApkId());
 
     assertEquals(FAIL, myFetchAsGoogleTask.getStatus());
     assertEquals(NETWORK_ERROR, myFetchAsGoogleTask.getErrorCode());
   }
 
   public void testUnknownError() throws Exception {
-    when(mockFetchAsGoogleClient.fetchAsGoogle(DEEP_LINK, APK_HOLDER, LANGUAGE_CODE)).thenThrow(new RuntimeException());
+    when(mockFetchAsGoogleClient.fetchAsGoogle(DEEP_LINK, APK_HOLDER.getApk().getPackageId(), APK_HOLDER.getApk().getApkId())).thenThrow(new RuntimeException());
     myFetchAsGoogleTask.run();
     verify(mockHelper).buildApk();
     verify(mockHelper).getApkFile();
@@ -190,7 +190,7 @@ public class FetchAsGoogleTaskTest extends TestCase {
     verify(mockUploadedApkManager).addUploadedApk(APK_HASH_BYTES, APK_HOLDER);
 
     verify(mockFetchAsGoogleClient).uploadApk(PACKAGE_ID, mockApkFile);
-    verify(mockFetchAsGoogleClient).fetchAsGoogle(DEEP_LINK, APK_HOLDER, LANGUAGE_CODE);
+    verify(mockFetchAsGoogleClient).fetchAsGoogle(DEEP_LINK, APK_HOLDER.getApk().getPackageId(), APK_HOLDER.getApk().getApkId());
 
     assertEquals(FAIL, myFetchAsGoogleTask.getStatus());
     assertEquals(UNKNOWN, myFetchAsGoogleTask.getErrorCode());
@@ -209,14 +209,14 @@ public class FetchAsGoogleTaskTest extends TestCase {
     verify(mockUploadedApkManager, never()).addUploadedApk(APK_HASH_BYTES, APK_HOLDER);
 
     verify(mockFetchAsGoogleClient).uploadApk(PACKAGE_ID, mockApkFile);
-    verify(mockFetchAsGoogleClient, never()).fetchAsGoogle(DEEP_LINK, APK_HOLDER, LANGUAGE_CODE);
+    verify(mockFetchAsGoogleClient, never()).fetchAsGoogle(DEEP_LINK, APK_HOLDER.getApk().getPackageId(), APK_HOLDER.getApk().getApkId());
 
     assertEquals(FAIL, myFetchAsGoogleTask.getStatus());
     assertEquals(UPLOAD_APK_FAILED, myFetchAsGoogleTask.getErrorCode());
   }
 
   public void testFetchFailed() throws Exception {
-    when(mockFetchAsGoogleClient.fetchAsGoogle(DEEP_LINK, APK_HOLDER, LANGUAGE_CODE)).thenThrow(
+    when(mockFetchAsGoogleClient.fetchAsGoogle(DEEP_LINK, APK_HOLDER.getApk().getPackageId(), APK_HOLDER.getApk().getApkId())).thenThrow(
       new FetchAsGoogleClient.FetchAsGoogleException("Fetch Failed", FetchAsGoogleClient.FetchAsGoogleException.ErrorCode.FETCH_ERROR));
     myFetchAsGoogleTask.run();
     verify(mockHelper).buildApk();
@@ -228,14 +228,14 @@ public class FetchAsGoogleTaskTest extends TestCase {
     verify(mockUploadedApkManager).addUploadedApk(APK_HASH_BYTES, APK_HOLDER);
 
     verify(mockFetchAsGoogleClient).uploadApk(PACKAGE_ID, mockApkFile);
-    verify(mockFetchAsGoogleClient).fetchAsGoogle(DEEP_LINK, APK_HOLDER, LANGUAGE_CODE);
+    verify(mockFetchAsGoogleClient).fetchAsGoogle(DEEP_LINK, APK_HOLDER.getApk().getPackageId(), APK_HOLDER.getApk().getApkId());
 
     assertEquals(FAIL, myFetchAsGoogleTask.getStatus());
     assertEquals(FETCH_RESULT_FAILED, myFetchAsGoogleTask.getErrorCode());
   }
 
   public void testURLNotSupportedException() throws Exception {
-    when(mockFetchAsGoogleClient.fetchAsGoogle(DEEP_LINK, APK_HOLDER, LANGUAGE_CODE)).thenThrow(
+    when(mockFetchAsGoogleClient.fetchAsGoogle(DEEP_LINK, APK_HOLDER.getApk().getPackageId(), APK_HOLDER.getApk().getApkId())).thenThrow(
       new FetchAsGoogleClient.FetchAsGoogleException("Url Not Supported", FetchAsGoogleClient.FetchAsGoogleException.ErrorCode.INTENT_URL_NOT_SUPPORTED));
     myFetchAsGoogleTask.run();
     verify(mockHelper).buildApk();
@@ -247,7 +247,7 @@ public class FetchAsGoogleTaskTest extends TestCase {
     verify(mockUploadedApkManager).addUploadedApk(APK_HASH_BYTES, APK_HOLDER);
 
     verify(mockFetchAsGoogleClient).uploadApk(PACKAGE_ID, mockApkFile);
-    verify(mockFetchAsGoogleClient).fetchAsGoogle(DEEP_LINK, APK_HOLDER, LANGUAGE_CODE);
+    verify(mockFetchAsGoogleClient).fetchAsGoogle(DEEP_LINK, APK_HOLDER.getApk().getPackageId(), APK_HOLDER.getApk().getApkId());
 
     assertEquals(FAIL, myFetchAsGoogleTask.getStatus());
     assertEquals(INTENT_URL_NOT_SUPPORTED, myFetchAsGoogleTask.getErrorCode());

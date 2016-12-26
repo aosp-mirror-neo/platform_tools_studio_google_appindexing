@@ -105,11 +105,11 @@ public class AppIndexingFileEditor implements FileEditor {
         ResultPanel resultPanel;
         if (status == Status.FAIL) {
           resultPanel = ResultPanel
-            .buildFromFailedFetch(task.getCreatedTime(), myFile.getDeepLink(), task.getLanguage(), ERROR_TO_TEXT.get(task.getErrorCode()));
+            .buildFromFailedFetch(task.getCreatedTime(), myFile.getDeepLink(), ERROR_TO_TEXT.get(task.getErrorCode()));
         }
         else {
           resultPanel =
-            ResultPanel.buildFromSuccessFetch(task.getCreatedTime(), myFile.getDeepLink(), task.getLanguage(), task.getFetchResponse());
+            ResultPanel.buildFromSuccessFetch(task.getCreatedTime(), myFile.getDeepLink(), task.getFetchResponse());
         }
         myResultsPanel.add(resultPanel);
         ((CardLayout)myRootPanel.getLayout()).show(myRootPanel, "results");

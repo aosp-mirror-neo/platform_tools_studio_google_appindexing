@@ -88,17 +88,16 @@ public class ResultPanel extends JPanel {
   private JBScrollPane myScreenshotScrollPane;
   private JBLabel myScreenshotLabel;
 
-  private ResultPanel(@NotNull Date dateCreated, @NotNull String deepLink, @NotNull SupportedLanguage.Language language) {
+  private ResultPanel(@NotNull Date dateCreated, @NotNull String deepLink) {
     super(new BorderLayout());
-    initializeTitle(dateCreated, deepLink, language);
+    initializeTitle(dateCreated, deepLink);
     add(myRootPanel);
   }
 
   public static ResultPanel buildFromSuccessFetch(@NotNull Date dateCreated,
                                                   @NotNull String deepLink,
-                                                  @NotNull SupportedLanguage.Language language,
                                                   @NotNull FetchResponse response) {
-    ResultPanel panel = new ResultPanel(dateCreated, deepLink, language);
+    ResultPanel panel = new ResultPanel(dateCreated, deepLink);
     FetchAsGoogleResult result = new FetchAsGoogleResult(deepLink, response);
     panel.initializeDetailsPanel(response.getAppIndexingApiData(), result);
     panel.initializeBlockedResources(getBlockedResources(response));
@@ -114,9 +113,8 @@ public class ResultPanel extends JPanel {
 
   public static ResultPanel buildFromFailedFetch(@NotNull Date dateCreated,
                                                  @NotNull String deepLink,
-                                                 @NotNull SupportedLanguage.Language language,
                                                  @NotNull String message) {
-    ResultPanel panel = new ResultPanel(dateCreated, deepLink, language);
+    ResultPanel panel = new ResultPanel(dateCreated, deepLink);
     FetchAsGoogleResult result = new FetchAsGoogleResult(message);
     panel.initializeDetailsPanel(null, result);
     panel.initializeBlockedResources(null);
@@ -188,11 +186,10 @@ public class ResultPanel extends JPanel {
     }
   }
 
-  private void initializeTitle(@NotNull Date dateCreated, @NotNull String deepLink, @NotNull SupportedLanguage.Language language) {
+  private void initializeTitle(@NotNull Date dateCreated, @NotNull String deepLink) {
     myDateLabel.setText(dateCreated.toString());
     myDeepLinkUrl.setHyperlinkText(deepLink);
     myDeepLinkUrl.setHyperlinkTarget(deepLink);
-    myLanguageLabel.setText(language.getName());
   }
 
   private void initializeDetailsPanel(@Nullable AppIndexingApiData aiaData, @NotNull FetchAsGoogleResult result) {
