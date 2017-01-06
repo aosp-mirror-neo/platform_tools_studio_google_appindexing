@@ -500,10 +500,15 @@ public final class ApiCreator {
   /**
    * Check if the existing dependencies are enough to insert App Indexing code.
    *
+   * @param module Supports null for convenience as some APIs return null modules. If null, this method aborts early.
+   *
    * @return true if there are enough dependencies.
    */
   // TODO: Consider to replace this method with DependencyStateManager.getPendingDependencies method, once it's refactored out from firebase module.
-  static boolean hasEnoughDependencies(@NotNull Module module) {
+  static boolean hasEnoughDependencies(@Nullable Module module) {
+    if (module == null) {
+      return false;
+    }
     final GradleBuildModel gradleBuildModel = GradleBuildModel.get(module);
     // Possibly null in scenario such as gradle sync in progress.
     if (gradleBuildModel == null) {
