@@ -179,7 +179,7 @@ public final class ApiCreator {
     if (element == null) return false;
     PsiClass activity = getSurroundingInheritingClass(element, SdkConstants.CLASS_ACTIVITY);
     if (activity == null) return false;
-    if (!hasEnoughDependencies(ModuleUtilCore.findModuleForPsiElement(element))) return false;
+
     PsiCodeBlock onStart = getMethodBodyByName("onStart", SIGNATURE_ON_START, activity);
     if (onStart == null) return true;
     PsiCodeBlock onStop = getMethodBodyByName("onStop", SIGNATURE_ON_STOP, activity);
@@ -199,6 +199,10 @@ public final class ApiCreator {
   public void insertAppIndexingApiCodeForActivity() {
     if (myModule == null || myActivity == null || myFactory == null || myCodeStyleManager == null) {
       Logger.getInstance(ApiCreator.class).info("Unable to generate App Indexing API code.");
+      return;
+    }
+    if (!hasEnoughDependencies(myModule)) {
+      Logger.getInstance(ApiCreator.class).warn("Unable to generate App Indexing API code due to App Indexing API dependencies missing.");
       return;
     }
     insertAppIndexingApiCodeInJavaFile(getDeepLinkOfActivity());
