@@ -1,4 +1,4 @@
-<idea-plugin version="2">
+<idea-plugin>
   <id>com.google.appindexing</id>
   <name>Firebase App Indexing</name>
   <version>0.1</version>
