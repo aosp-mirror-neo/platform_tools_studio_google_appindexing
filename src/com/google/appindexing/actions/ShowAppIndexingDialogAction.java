@@ -16,38 +16,31 @@
 package com.google.appindexing.actions;
 
 import com.android.tools.analytics.UsageTracker;
+import com.android.tools.idea.assistant.AssistActionHandler;
+import com.android.tools.idea.assistant.datamodel.ActionData;
 import com.google.appindexing.ui.AppIndexingDialog;
-import com.google.appindexing.icons.AppIndexingIcons;
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent;
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent.EventCategory;
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent.EventKind;
-import com.intellij.openapi.actionSystem.AnAction;
-import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.project.Project;
+import org.jetbrains.annotations.NotNull;
 
-public class ShowAppIndexingDialogAction extends AnAction {
-  private static final String TITLE = "Firebase App Indexing Test";
-  private static final String DESCRIPTION = "Test whether Google can index an app page";
-  public ShowAppIndexingDialogAction() {
-    super(TITLE, DESCRIPTION, AppIndexingIcons.FETCH_AS_GOOGLE);
+public class ShowAppIndexingDialogAction implements AssistActionHandler {
+  private static final String ACTION_KEY = "firebase_app_indexing.show_app_indexing_preview_dialog";
+
+  @NotNull
+  @Override
+  public String getId() {
+    return ACTION_KEY;
   }
 
   @Override
-  public void update(AnActionEvent e) {
-    Project project = getEventProject(e);
-    e.getPresentation().setEnabled(project != null);
-  }
-
-  @Override
-  public void actionPerformed(AnActionEvent e) {
-    Project project = getEventProject(e);
-    if (project != null) {
-      UsageTracker.getInstance().log(AndroidStudioEvent.newBuilder()
-                                       .setCategory(EventCategory.APP_INDEXING)
-                                       .setKind(EventKind.APP_INDEXING_API_CODE_CREATED));
-      AppIndexingDialog dialog = new AppIndexingDialog(project);
-      dialog.show();
-    }
+  public void handleAction(@NotNull ActionData actionData, @NotNull Project project) {
+    UsageTracker.getInstance().log(AndroidStudioEvent.newBuilder()
+                                     .setCategory(EventCategory.APP_INDEXING)
+                                     .setKind(EventKind.APP_INDEXING_SHOW_FEAG_DIALOG));
+    AppIndexingDialog dialog = new AppIndexingDialog(project);
+    dialog.show();
   }
 }
 
