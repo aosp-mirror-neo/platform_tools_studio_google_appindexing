@@ -72,7 +72,6 @@ public final class ApiCreator {
   static private final String CLASS_BUILDERS_ACTIONS_FULL = "com.google.firebase.appindexing.builders.Actions";
 
 
-
   static private final List<String> SIGNATURE_ON_START = Lists.newArrayList();
   static private final List<String> SIGNATURE_ON_STOP = Lists.newArrayList();
   static private final String ON_START_FORMAT = "@Override\n" +
@@ -143,22 +142,18 @@ public final class ApiCreator {
     myFile = file;
     myModule = ModuleUtilCore.findModuleForFile(myFile.getVirtualFile(), myProject);
 
-    if (myFile instanceof PsiJavaFile) {
-      PsiElement element = myFile.findElementAt(editor.getCaretModel().getOffset());
-      if (element != null) {
-        myActivity = getSurroundingInheritingClass(element, SdkConstants.CLASS_ACTIVITY);
-        if (myActivity != null) {
-          myOnStart = getMethodBodyByName("onStart", SIGNATURE_ON_START, myActivity);
-          myOnStop = getMethodBodyByName("onStop", SIGNATURE_ON_STOP, myActivity);
-          if (myOnStart != null) {
-            myStartStatements = StatementFilter.filterCodeBlock(FIREBASE_USER_ACTION_START, myOnStart);
-          }
-          if (myOnStop != null) {
-            myEndStatements = StatementFilter.filterCodeBlock(FIREBASE_USER_ACTION_END, myOnStop);
-          }
-        }
+    myActivity = getActivityClass(file);
+    if (myActivity != null) {
+      myOnStart = getMethodBodyByName("onStart", SIGNATURE_ON_START, myActivity);
+      myOnStop = getMethodBodyByName("onStop", SIGNATURE_ON_STOP, myActivity);
+      if (myOnStart != null) {
+        myStartStatements = StatementFilter.filterCodeBlock(FIREBASE_USER_ACTION_START, myOnStart);
+      }
+      if (myOnStop != null) {
+        myEndStatements = StatementFilter.filterCodeBlock(FIREBASE_USER_ACTION_END, myOnStop);
       }
     }
+
     myFactory = (PsiElementFactory)JVMElementFactories.getFactory(JavaLanguage.INSTANCE, myProject);
     myCodeStyleManager = CodeStyleManager.getInstance(myProject);
     myImportClasses.put(CLASS_ACTION, CLASS_ACTION_FULL);
@@ -167,19 +162,13 @@ public final class ApiCreator {
   }
 
   /**
-   * If the current caret's position is eligible for creating App Indexing API code,
-   * i.e. the caret is inside an 'Activity' class
-   * and the class does not call app indexing api.
-   *
-   * @return true if the current caret's position needs app indexing generating intention.
+   * @return true if the current psi file is eligible to insert app indexing api.
    */
   public static boolean eligibleForInsertingAppIndexingApiCode(@NotNull Editor editor, @NotNull PsiFile file) {
-    if (!(file instanceof PsiJavaFile)) return false;
-    PsiElement element = file.findElementAt(editor.getCaretModel().getOffset());
-    if (element == null) return false;
-    PsiClass activity = getSurroundingInheritingClass(element, SdkConstants.CLASS_ACTIVITY);
-    if (activity == null) return false;
-
+    PsiClass activity = getActivityClass(file);
+    if (activity == null) {
+      return false;
+    }
     PsiCodeBlock onStart = getMethodBodyByName("onStart", SIGNATURE_ON_START, activity);
     if (onStart == null) return true;
     PsiCodeBlock onStop = getMethodBodyByName("onStop", SIGNATURE_ON_STOP, activity);
@@ -191,21 +180,20 @@ public final class ApiCreator {
     return false;
   }
 
-
   /**
-   * Inserts the AppIndexing API code for the activity where the caret is in.
+   * Inserts the AppIndexing API code for the activity.
+   * @return false if the inserting is failed.
    */
-
-  public void insertAppIndexingApiCodeForActivity() {
+  public boolean insertAppIndexingApiCodeForActivity() {
     if (myModule == null || myActivity == null || myFactory == null || myCodeStyleManager == null) {
       Logger.getInstance(ApiCreator.class).info("Unable to generate App Indexing API code.");
-      return;
+      return false;
     }
     if (!hasEnoughDependencies(myModule)) {
-      Logger.getInstance(ApiCreator.class).warn("Unable to generate App Indexing API code due to App Indexing API dependencies missing.");
-      return;
+      return false;
     }
     insertAppIndexingApiCodeInJavaFile(getDeepLinkOfActivity());
+    return true;
   }
 
 
@@ -411,25 +399,19 @@ public final class ApiCreator {
   }
 
   /**
-   * Gets the surrounding class, if it inherits from a particular super class.
+   * Gets the activity class contained by the psi file.
    *
-   * @param element        The PsiElement for query.
-   * @param inheritedClass the name of the class to inherit from
-   * @return The surrounding class that meet the inheriting requirement.
+   * @param file psi file which may contain activity class
+   * @return the first class which is inherited from CLASS_ACTIVITY
    */
   @Nullable
-  private static PsiClass getSurroundingInheritingClass(@NotNull PsiElement element, @NotNull String inheritedClass) {
-    while (element != null) {
-      if (element instanceof PsiClass) {
-        PsiClass psiClass = (PsiClass)element;
-        if (InheritanceUtil.isInheritor(psiClass, inheritedClass)) {
-          return psiClass;
-        }
+  private static PsiClass getActivityClass(@NotNull PsiFile file) {
+    if (!(file instanceof PsiJavaFile)) return null;
+    PsiClass[] classes = ((PsiJavaFile)file).getClasses();
+    for (PsiClass candidate : classes) {
+      if (InheritanceUtil.isInheritor(candidate, SdkConstants.CLASS_ACTIVITY)) {
+        return candidate;
       }
-      if (element instanceof PsiFile) {
-        return null;
-      }
-      element = element.getParent();
     }
     return null;
   }
@@ -505,7 +487,6 @@ public final class ApiCreator {
    * Check if the existing dependencies are enough to insert App Indexing code.
    *
    * @param module Supports null for convenience as some APIs return null modules. If null, this method aborts early.
-   *
    * @return true if there are enough dependencies.
    */
   // TODO: Consider to replace this method with DependencyStateManager.getPendingDependencies method, once it's refactored out from firebase module.
@@ -548,7 +529,6 @@ public final class ApiCreator {
    * @param existingDeps    current existing dependencies.
    * @return true if the designated dependency already exists.
    */
-  @NotNull
   private static boolean hasDependency(@NotNull String dependencyValue,
                                        @NotNull List<ArtifactDependencyModel> existingDeps) {
 
