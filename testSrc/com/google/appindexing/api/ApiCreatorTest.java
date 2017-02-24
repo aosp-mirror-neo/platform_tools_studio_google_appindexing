@@ -34,7 +34,6 @@ public class ApiCreatorTest extends AndroidTestCase {
 
   private static final String ANDROID_MANIFEST = "AndroidManifest.xml";
   private static final String CARET_NOT_IN_JAVA_FILE = "caret_not_in_java_file.xml";
-  private static final String JAVA_FILE_CARET_OUTSIDE_ACTIVITY = "src/CaretOutsideActivity.java";
   private static final String JAVA_FILE_NOT_ACTIVITY = "src/NotActivity.java";
   private static final String JAVA_FILE_HAS_APP_INDEXING_START_AND_END = "src/HasAppIndexingStartAndEnd.java";
   private static final String JAVA_FILE_SPECIAL_STATEMENT = "src/SpecialStatement.java";
@@ -44,6 +43,10 @@ public class ApiCreatorTest extends AndroidTestCase {
   private static final String JAVA_FILE_CONFLICT_IMPORTS_AFTER = "src/ConflictImports_after.java";
   private static final String JAVA_FILE_WILD_CARD_IMPORTS = "src/WildCardImports.java";
   private static final String JAVA_FILE_WILD_CARD_IMPORTS_AFTER = "src/WildCardImports_after.java";
+  private static final String JAVA_FILE_BOTH_CALL_ON_START = "src/BothCallsInOnStart.java";
+  private static final String JAVA_FILE_BOTH_CALL_ON_START_AFTER = "src/BothCallsInOnStart_after.java";
+  private static final String JAVA_FILE_ONLY_UPDATE_CALL = "src/OnlyStartCall.java";
+  private static final String JAVA_FILE_ONLY_UPDATE_CALL_AFTER = "src/OnlyStartCall.java";
   private static final String JAVA_FILE_ONLY_START_CALL = "src/OnlyStartCall.java";
   private static final String JAVA_FILE_ONLY_START_CALL_AFTER = "src/OnlyStartCall_after.java";
   private static final String JAVA_FILE_ONLY_END_CALL = "src/OnlyEndCall.java";
@@ -73,16 +76,16 @@ public class ApiCreatorTest extends AndroidTestCase {
 
   @Override
   public void tearDown() throws Exception {
-    super.tearDown();
-    CodeStyleSettingsManager.getInstance().dropTemporarySettings();
+    try {
+      CodeStyleSettingsManager.getInstance().dropTemporarySettings();
+    }
+    finally {
+      super.tearDown();
+    }
   }
 
   public void testCaretInAndroidManifest() throws Exception {
     doEnableTest(CARET_NOT_IN_JAVA_FILE, false);
-  }
-
-  public void testCaretOutsideActivity() throws Exception {
-    doEnableTest(JAVA_FILE_CARET_OUTSIDE_ACTIVITY, false);
   }
 
   public void testClassNotInheritActivity() throws Exception {
@@ -90,7 +93,7 @@ public class ApiCreatorTest extends AndroidTestCase {
   }
 
   public void testHasAppIndexingApiStartAndEnd() throws Exception {
-    doEnableTest(JAVA_FILE_HAS_APP_INDEXING_START_AND_END, false);
+    doEnableTest(JAVA_FILE_HAS_APP_INDEXING_START_AND_END, true);
   }
 
   /**
@@ -98,7 +101,7 @@ public class ApiCreatorTest extends AndroidTestCase {
    * such as block statements, declaration statements and loop statement.
    */
   public void testSpecialStatement() throws Exception {
-    doEnableTest(JAVA_FILE_SPECIAL_STATEMENT, false);
+    doEnableTest(JAVA_FILE_SPECIAL_STATEMENT, true);
   }
 
   public void testEmptyActivity() throws Exception {
@@ -115,6 +118,14 @@ public class ApiCreatorTest extends AndroidTestCase {
 
   public void testOnlyAppIndexingStart() throws Exception {
     doJavaFileTest(JAVA_FILE_ONLY_START_CALL, JAVA_FILE_ONLY_START_CALL_AFTER);
+  }
+
+  public void testOnlyAppIndexingUpdate() throws Exception {
+    doJavaFileTest(JAVA_FILE_ONLY_UPDATE_CALL, JAVA_FILE_ONLY_UPDATE_CALL_AFTER);
+  }
+
+  public void testBothCallsInOnStart() throws Exception {
+    doJavaFileTest(JAVA_FILE_BOTH_CALL_ON_START, JAVA_FILE_BOTH_CALL_ON_START_AFTER);
   }
 
   public void testOnlyAppIndexingEnd() throws Exception {
@@ -147,7 +158,9 @@ public class ApiCreatorTest extends AndroidTestCase {
    */
   private void doEnableTest(@NotNull String filePath, boolean enable) {
     myFixture.configureByFiles(filePath);
-    assertEquals(ApiCreator.eligibleForInsertingAppIndexingApiCode(myFixture.getEditor(), myFixture.getFile()), enable);
+    myFixture.copyFileToProject(ANDROID_MANIFEST);
+    final ApiCreator creator = new ApiCreator(myFixture.getProject(), myFixture.getEditor(), myFixture.getFile());
+    assertEquals(enable, creator.eligibleForInsertingAppIndexingApiCode());
   }
 
   /**
@@ -163,7 +176,7 @@ public class ApiCreatorTest extends AndroidTestCase {
         ApplicationManager.getApplication().runWriteAction(new Runnable() {
           @Override
           public void run() {
-            creator.insertAppIndexingApiCodeInJavaFile(creator.getDeepLinkOfActivity());
+            creator.insertAppIndexingApiCodeInJavaFile();
           }
         });
       }
@@ -173,7 +186,7 @@ public class ApiCreatorTest extends AndroidTestCase {
     PsiFile expectedPsiFile = PsiManager.getInstance(myFixture.getProject()).findFile(expectedFile);
     assertNotNull(expectedPsiFile);
     String normalizedTestFile = getNormalizedContent(myFixture.getFile()).replace("<caret>", "");
-    assertEquals(normalizedTestFile, getNormalizedContent(expectedPsiFile));
+    assertEquals(getNormalizedContent(expectedPsiFile), normalizedTestFile);
   }
 
 

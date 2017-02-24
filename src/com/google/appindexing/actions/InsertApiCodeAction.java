@@ -65,7 +65,8 @@ public class InsertApiCodeAction implements AssistActionHandler {
       Messages.showErrorDialog("Please navigate to activity java file first", INSERT_ERROR_DIALOG_TITLE);
       return;
     }
-    if (!ApiCreator.eligibleForInsertingAppIndexingApiCode(editor, file)) {
+    ApiCreator creator = new ApiCreator(project, editor, file);
+    if (!creator.eligibleForInsertingAppIndexingApiCode()) {
       Messages.showErrorDialog(AppIndexingBundle.message("app.indexing.code.insert.fail.reason"),
                                AppIndexingBundle.message("app.indexing.code.insert.error.title"));
       return;
@@ -73,7 +74,6 @@ public class InsertApiCodeAction implements AssistActionHandler {
     UsageTracker.getInstance().log(AndroidStudioEvent.newBuilder()
                                      .setCategory(EventCategory.APP_INDEXING)
                                      .setKind(EventKind.APP_INDEXING_API_CODE_CREATED));
-    ApiCreator creator = new ApiCreator(project, editor, file);
     new WriteCommandAction(project) {
       @Override
       protected void run(@NotNull final Result result) throws Throwable {

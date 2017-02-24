@@ -17,8 +17,10 @@ public class MainActivity extends Activity {
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+  }
 
-    client = new GoogleApiClient.Builder(this).addApi(AppIndex.API).build();
+  public Action getIndexApiAction() {
+    return Actions.newView("Main", "http://www.example.com/main");
   }
 
   @Override
@@ -36,8 +38,7 @@ public class MainActivity extends Activity {
       case 1:
         b ++;
       default:
-        PendingResult<Status> a = AppIndex.AppIndexApi.start(client, viewAction);
-        client.connect();
+        PendingResult<Status> a = FirebaseUserActions.getInstance().start(getIndexApiAction());
     }
   }
 
@@ -58,9 +59,8 @@ public class MainActivity extends Activity {
     } finally {
       while (b-- > 0)
         if (c) {
-          AppIndex.AppIndexApi.end(client, viewAction);
+          FirebaseUserActions.getInstance().end(getIndexApiAction());
         }
-      client.disconnect();
     }
   }
 }

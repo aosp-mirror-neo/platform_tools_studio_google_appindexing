@@ -65,22 +65,27 @@ public final class ApiCreator {
   static private final String CLASS_ACTION = "Action";
   static private final String CLASS_FIREBASE_USER_ACTION = "FirebaseUserActions";
   static private final String CLASS_BUILDERS_ACTIONS = "Actions";
-
+  static private final String CLASS_FIREBASE_APP_INDEX = "FirebaseAppIndex";
+  static private final String CLASS_INDEXABLE = "Indexable";
 
   static private final String CLASS_ACTION_FULL = "com.google.firebase.appindexing.Action";
   static private final String CLASS_FIREBASE_USER_ACTION_FULL = "com.google.firebase.appindexing.FirebaseUserActions";
   static private final String CLASS_BUILDERS_ACTIONS_FULL = "com.google.firebase.appindexing.builders.Actions";
 
+  static private final String CLASS_FIREBASE_APP_INDEX_FULL = "com.google.firebase.appindexing.FirebaseAppIndex";
+  static private final String CLASS_INDEXABLE_FULL = "com.google.firebase.appindexing.Indexable";
 
   static private final List<String> SIGNATURE_ON_START = Lists.newArrayList();
   static private final List<String> SIGNATURE_ON_STOP = Lists.newArrayList();
+
   static private final String ON_START_FORMAT = "@Override\n" +
                                                 "public void onStart(){\n" +
                                                 "  super.onStart();\n" +
                                                 "  \n" +
                                                 "  // ATTENTION: This was auto-generated to implement the App Indexing API.\n" +
                                                 "  // See https://g.co/AppIndexing/AndroidStudio for more information.\n" +
-                                                "  %1$s.getInstance().start(%2$s());\n" +
+                                                "  %1$s\n" +
+                                                "  %2$s.getInstance().start(%3$s());\n" +
                                                 "}";
   static private final String ON_STOP_FORMAT = "@Override\n" +
                                                "public void onStop() {\n" +
@@ -95,22 +100,23 @@ public final class ApiCreator {
                                                   " * ATTENTION: This was auto-generated to implement the App Indexing API.\n" +
                                                   " * See https://g.co/AppIndexing/AndroidStudio for more information.\n" +
                                                   " */\n" +
-                                                  "public %4$s %1$s() {\n" +
-                                                  "  return %5$s.newView(\"%2$s\", \"%3$s\");\n" +
+                                                  "public %1$s %2$s() {\n" +
+                                                  "  return %3$s.newView(\"%4$s\", \"%5$s\");\n" +
                                                   "}";
 
+  static private final String FIREBASE_APP_INDEX_UPDATE_TEMPLATE = "%1$s.getInstance().update(new %2$s.Builder()" +
+                                                                   ".setName(\"%3$s\").setUrl(\"%4$s\").build());";
   static private final String FIREBASE_USER_ACTION_START_TEMPLATE = "%1$s.getInstance().start(%2$s());";
   static private final String FIREBASE_USER_ACTION_END_TEMPLATE = "%1$s.getInstance().end(%2$s());";
+
   // Constant to look up existing usage.
   static private final String FIREBASE_USER_ACTION_START = "FirebaseUserActions.getInstance().start";
-  // Constant to look up existing usage.
+  static private final String FIREBASE_APP_INDEX_UPDATE = "FirebaseAppIndex.getInstance().update";
   static private final String FIREBASE_USER_ACTION_END = "FirebaseUserActions.getInstance().end";
 
   static private final List<String> COMMENT_IN_JAVA = Lists
     .newArrayList("// ATTENTION: This was auto-generated to implement the App Indexing API.",
                   "// See https://g.co/AppIndexing/AndroidStudio for more information.");
-  /* To prompt developers to update deep link url, sets default url to a noticeable wrong url */
-  static private final String DEFAULT_DEEP_LINK_URL = "http://[ENTER-YOUR-URL-HERE]";
 
   // Dependencies list of App Indexing API.
   // It should be compatible with https://firebase.google.com/docs/app-indexing/android/app
@@ -130,8 +136,10 @@ public final class ApiCreator {
 
   private PsiCodeBlock myOnStart = null;
   private PsiCodeBlock myOnStop = null;
+  private String myDeepLink = null;
 
   /* The App Indexing API statements in onStart / onStop method */
+  private List<PsiStatement> myIndexUpdateStatements = Lists.newArrayList();
   private List<PsiStatement> myStartStatements = Lists.newArrayList();
   private List<PsiStatement> myEndStatements = Lists.newArrayList();
 
@@ -147,11 +155,13 @@ public final class ApiCreator {
       myOnStart = getMethodBodyByName("onStart", SIGNATURE_ON_START, myActivity);
       myOnStop = getMethodBodyByName("onStop", SIGNATURE_ON_STOP, myActivity);
       if (myOnStart != null) {
+        myIndexUpdateStatements = StatementFilter.filterCodeBlock(FIREBASE_APP_INDEX_UPDATE, myOnStart);
         myStartStatements = StatementFilter.filterCodeBlock(FIREBASE_USER_ACTION_START, myOnStart);
       }
       if (myOnStop != null) {
         myEndStatements = StatementFilter.filterCodeBlock(FIREBASE_USER_ACTION_END, myOnStop);
       }
+      myDeepLink = getFirstDeepLinkOfActivity();
     }
 
     myFactory = (PsiElementFactory)JVMElementFactories.getFactory(JavaLanguage.INSTANCE, myProject);
@@ -159,59 +169,50 @@ public final class ApiCreator {
     myImportClasses.put(CLASS_ACTION, CLASS_ACTION_FULL);
     myImportClasses.put(CLASS_BUILDERS_ACTIONS, CLASS_BUILDERS_ACTIONS_FULL);
     myImportClasses.put(CLASS_FIREBASE_USER_ACTION, CLASS_FIREBASE_USER_ACTION_FULL);
+    myImportClasses.put(CLASS_FIREBASE_APP_INDEX, CLASS_FIREBASE_APP_INDEX_FULL);
+    myImportClasses.put(CLASS_INDEXABLE, CLASS_INDEXABLE_FULL);
   }
 
   /**
    * @return true if the current psi file is eligible to insert app indexing api.
    */
-  public static boolean eligibleForInsertingAppIndexingApiCode(@NotNull Editor editor, @NotNull PsiFile file) {
-    PsiClass activity = getActivityClass(file);
-    if (activity == null) {
+  public boolean eligibleForInsertingAppIndexingApiCode() {
+    if (myModule == null || myActivity == null || myFactory == null || myCodeStyleManager == null || StringUtil.isEmpty(myDeepLink)) {
+      Logger.getInstance(ApiCreator.class).info("Unable to generate App Indexing API code.");
       return false;
     }
-    PsiCodeBlock onStart = getMethodBodyByName("onStart", SIGNATURE_ON_START, activity);
-    if (onStart == null) return true;
-    PsiCodeBlock onStop = getMethodBodyByName("onStop", SIGNATURE_ON_STOP, activity);
-    if (onStop == null) return true;
-    List<PsiStatement> startStatements = StatementFilter.filterCodeBlock(FIREBASE_USER_ACTION_START, onStart);
-    if (startStatements.isEmpty()) return true;
-    List<PsiStatement> endStatements = StatementFilter.filterCodeBlock(FIREBASE_USER_ACTION_END, onStop);
-    if (endStatements.isEmpty()) return true;
+    if (myOnStart == null || myOnStop == null) {
+      return true;
+    }
+    if (myStartStatements.isEmpty() || myIndexUpdateStatements.isEmpty() || myEndStatements.isEmpty()) {
+      return true;
+    }
     return false;
   }
 
   /**
-   * Inserts the AppIndexing API code for the activity.
-   * @return false if the inserting is failed.
+   * Insert the AppIndexing API code for the activity.
+   *
+   * @return true if code inserted successfully, false otherwise.
    */
   public boolean insertAppIndexingApiCodeForActivity() {
-    if (myModule == null || myActivity == null || myFactory == null || myCodeStyleManager == null) {
-      Logger.getInstance(ApiCreator.class).info("Unable to generate App Indexing API code.");
-      return false;
+    if (eligibleForInsertingAppIndexingApiCode() && hasEnoughDependencies(myModule)) {
+      insertAppIndexingApiCodeInJavaFile();
+      return true;
     }
-    if (!hasEnoughDependencies(myModule)) {
-      return false;
-    }
-    insertAppIndexingApiCodeInJavaFile(getDeepLinkOfActivity());
-    return true;
+    return false;
   }
-
 
   /**
    * Generates App Indexing API code in Java source file.
    * Steps:
    * 1. Generates import statements in activity class.
    * 2. Generates App Indexing API call in activity.
-   *
-   * @param deepLink The deep link for the activity. It may be nullable, because
-   *                 we should deal with situation where no deep link is specified
-   *                 in AndroidManifest.xml.
    */
   @VisibleForTesting
-  void insertAppIndexingApiCodeInJavaFile(@Nullable String deepLink) {
+  void insertAppIndexingApiCodeInJavaFile() {
     insertImportStatements();
-
-    String getActionMethodCallText = insertGetActionMethod(deepLink);
+    String getActionMethodCallText = insertGetActionMethod();
     addOrMergeOnStart(getActionMethodCallText);
     addOrMergeOnStop(getActionMethodCallText);
 
@@ -223,20 +224,22 @@ public final class ApiCreator {
   /**
    * Insert a method which construct Action instance and return it. Return the name of the method inserted.
    *
-   * @param deepLink The deeplink used to construct the Action instance.
    * @return The name of the method inserted.
    */
   @NotNull
-  private String insertGetActionMethod(@Nullable String deepLink) {
+  private String insertGetActionMethod() {
     String methodName = getUnusedMethodName(METHOD_GET_ACTION);
-    String pageName = myActivity.getName();
-    pageName = pageName == null ? "" : StringUtil.trimEnd(pageName, "Activity");
-    String url = deepLink == null ? DEFAULT_DEEP_LINK_URL : deepLink;
     String getActionMethod = String.format(
-      GET_ACTION_FORMAT, methodName, pageName, url, myImportClasses.get(CLASS_ACTION), myImportClasses.get(CLASS_BUILDERS_ACTIONS));
+      GET_ACTION_FORMAT, myImportClasses.get(CLASS_ACTION), methodName, myImportClasses.get(CLASS_BUILDERS_ACTIONS), getMyPageName(),
+      myDeepLink);
     PsiMethod newGetAction = myFactory.createMethodFromText(getActionMethod, null);
     myActivity.add(newGetAction);
     return methodName;
+  }
+
+  private String getMyPageName() {
+    String pageName = myActivity.getName();
+    return pageName == null ? "" : StringUtil.trimEnd(pageName, "Activity");
   }
 
   @NotNull
@@ -294,24 +297,43 @@ public final class ApiCreator {
   }
 
   /**
-   * Generates app indexing api calls in onStart method.
+   * Generates app indexing api code in the activity's onStart method.
    *
    * @param getActionMethodCallText The name of the method getAction.
    */
   private void addOrMergeOnStart(@NotNull String getActionMethodCallText) {
     if (myOnStart == null) {
+      // if the existing code doesn't have onStart method at all, generate the complete code of onStart method
       String onStartMethod =
-        String.format(ON_START_FORMAT, myImportClasses.get(CLASS_FIREBASE_USER_ACTION), getActionMethodCallText);
+        String.format(ON_START_FORMAT, String
+                        .format(FIREBASE_APP_INDEX_UPDATE_TEMPLATE, myImportClasses.get(CLASS_FIREBASE_APP_INDEX), myImportClasses.get(CLASS_INDEXABLE),
+                                getMyPageName(), myDeepLink),
+                      myImportClasses.get(CLASS_FIREBASE_USER_ACTION), getActionMethodCallText);
       myActivity.add(myFactory.createMethodFromText(onStartMethod, null));
       return;
     }
-    //  AppIndex.AppIndexApi.start() at the bottom.
-    if (myStartStatements.isEmpty()) {
+
+    // If either of 'FirebaseAppIndex#update' or 'FirebaseUserActions#start' call is missing, we will generate both.
+    // Because the values of page names and URLs in these two calls should be the same,
+    // but it's hard to extract the parameter values from an existing statement, so we simply create our own.
+    if (myIndexUpdateStatements.isEmpty() || myStartStatements.isEmpty()) {
+      String updateText = String
+        .format(FIREBASE_APP_INDEX_UPDATE_TEMPLATE, myImportClasses.get(CLASS_FIREBASE_APP_INDEX), myImportClasses.get(CLASS_INDEXABLE),
+                getMyPageName(), myDeepLink);
+      PsiElement updateStatement = myFactory.createStatementFromText(updateText, null);
+      if (myStartStatements.isEmpty()) {
+        updateStatement = myOnStart.add(updateStatement);
+      }
+      else {
+        updateStatement = myOnStart.addBefore(updateStatement, myStartStatements.get(0));
+      }
+
       String startText =
         String.format(FIREBASE_USER_ACTION_START_TEMPLATE, myImportClasses.get(CLASS_FIREBASE_USER_ACTION), getActionMethodCallText);
       PsiElement startStatement = myFactory.createStatementFromText(startText, null);
-      startStatement = myOnStart.add(startStatement);
-      addCommentsBefore(COMMENT_IN_JAVA, myOnStart, startStatement);
+      myOnStart.addAfter(startStatement, updateStatement);
+
+      addCommentsBefore(COMMENT_IN_JAVA, myOnStart, updateStatement);
     }
   }
 
@@ -347,11 +369,13 @@ public final class ApiCreator {
   }
 
   /**
-   * Returns deep links of current activity in AndroidManifest.xml.
+   * Return the first deep link of the current activity in AndroidManifest.xml.
+   * 
+   * @return null if there's no deep link defined for the current activity.
    */
   @Nullable
   @VisibleForTesting
-  String getDeepLinkOfActivity() {
+  String getFirstDeepLinkOfActivity() {
     XmlFile manifest = ManifestUtils.getAndroidManifestPsi(myModule);
     if (manifest != null && manifest.getRootTag() != null) {
       List<XmlTag> activityTags = ManifestUtils.searchXmlTagsByName(manifest.getRootTag(), SdkConstants.TAG_ACTIVITY);

@@ -4,13 +4,12 @@ import android.app.Activity;
 import android.net.Uri;
 import android.os.Bundle;
 
-import com.google.android.gms.appindexing.Action;
-import com.google.android.gms.appindexing.AppIndex;
-import com.google.android.gms.common.api.GoogleApiClient;
+import com.google.firebase.appindexing.FirebaseAppIndex;
+import com.google.firebase.appindexing.FirebaseUserActions;
+import com.google.firebase.appindexing.Indexable;
 
 public class MainActivity extends Activity {
   <caret>
-  private GoogleApiClient client = new GoogleApiClient.Builder(this).build();
 
   @Override
   public void onStart() {
@@ -21,6 +20,9 @@ public class MainActivity extends Activity {
   @Override
   public void onStop() {
     super.onStop();
-    client.disconnect();
+  }
+
+  public Action getIndexApiAction() {
+    return Actions.newView("Main", "http://www.hello.com/main");
   }
 }

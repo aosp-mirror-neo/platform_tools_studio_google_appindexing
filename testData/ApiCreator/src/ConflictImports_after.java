@@ -3,6 +3,8 @@ package com.example.creation;
 import a.Action;
 import a.FirebaseUserActions;
 import a.Actions;
+import a.FirebaseAppIndex;
+import a.Indexable;
 
 import android.app.Activity;
 
@@ -22,6 +24,7 @@ public class MainActivity extends Activity {
 
     // ATTENTION: This was auto-generated to implement the App Indexing API.
     // See https://g.co/AppIndexing/AndroidStudio for more information.
+    com.google.firebase.appindexing.FirebaseAppIndex.getInstance().update(new com.google.firebase.appindexing.Indexable.Builder().setName("Main").setUrl("http://www.example.com/main").build());
     com.google.firebase.appindexing.FirebaseUserActions.getInstance().start(getIndexApiAction());
   }
 

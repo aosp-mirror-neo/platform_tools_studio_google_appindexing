@@ -111,20 +111,17 @@ public final class DeepLinkUtils {
     }
 
     // Build a deep link, which should look something like
-    // "http://", "http://host", "http://host/path-prefix" or "http://host/path.html".
+    // "http://host", "http://host/path-prefix" or "http://host/path.html".
     // Incomplete deep links are OK since we only want to generate what we can,
     // and AppIndexingApiDetector will issue errors for users to fix bad deep links.
-    if (scheme != null) {
+    if (scheme != null && host != null) {
       StringBuilder buf = new StringBuilder(scheme);
-      buf.append("://");
-      if (host != null) {
-        buf.append(host);
-        if (path != null && path.startsWith("/")) {
-          buf.append(path);
-        }
-        else if (pathPrefix != null && pathPrefix.startsWith("/")) {
-          buf.append(pathPrefix);
-        }
+      buf.append("://").append(host);
+      if (path != null && path.startsWith("/")) {
+        buf.append(path);
+      }
+      else if (pathPrefix != null && pathPrefix.startsWith("/")) {
+        buf.append(pathPrefix);
       }
       return buf.toString();
     }

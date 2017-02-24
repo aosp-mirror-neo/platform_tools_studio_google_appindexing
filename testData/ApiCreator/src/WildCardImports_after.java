@@ -21,6 +21,7 @@ public class MainActivity extends Activity {
 
     // ATTENTION: This was auto-generated to implement the App Indexing API.
     // See https://g.co/AppIndexing/AndroidStudio for more information.
+    FirebaseAppIndex.getInstance().update(new Indexable.Builder().setName("Main").setUrl("http://www.example.com/main").build());
     FirebaseUserActions.getInstance().start(getIndexApiAction());
   }
 
