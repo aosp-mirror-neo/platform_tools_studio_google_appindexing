@@ -85,15 +85,15 @@ public class ApiCreatorTest extends AndroidTestCase {
   }
 
   public void testCaretInAndroidManifest() throws Exception {
-    doEnableTest(CARET_NOT_IN_JAVA_FILE, false);
+    doEnableTest(CARET_NOT_IN_JAVA_FILE, ApiCreator.InsertStatusCode.NON_JAVA_FILE);
   }
 
   public void testClassNotInheritActivity() throws Exception {
-    doEnableTest(JAVA_FILE_NOT_ACTIVITY, false);
+    doEnableTest(JAVA_FILE_NOT_ACTIVITY, ApiCreator.InsertStatusCode.JAVA_FILE_WITHOUT_ACTIVITY);
   }
 
   public void testHasAppIndexingApiStartAndEnd() throws Exception {
-    doEnableTest(JAVA_FILE_HAS_APP_INDEXING_START_AND_END, true);
+    doEnableTest(JAVA_FILE_HAS_APP_INDEXING_START_AND_END, ApiCreator.InsertStatusCode.SUCCESS);
   }
 
   /**
@@ -101,7 +101,7 @@ public class ApiCreatorTest extends AndroidTestCase {
    * such as block statements, declaration statements and loop statement.
    */
   public void testSpecialStatement() throws Exception {
-    doEnableTest(JAVA_FILE_SPECIAL_STATEMENT, true);
+    doEnableTest(JAVA_FILE_SPECIAL_STATEMENT, ApiCreator.InsertStatusCode.SUCCESS);
   }
 
   public void testEmptyActivity() throws Exception {
@@ -156,11 +156,11 @@ public class ApiCreatorTest extends AndroidTestCase {
    * @param filePath The path of the Java source file.
    * @param enable   If the creator (generator / intention) should be enabled.
    */
-  private void doEnableTest(@NotNull String filePath, boolean enable) {
+  private void doEnableTest(@NotNull String filePath, ApiCreator.InsertStatusCode statusCode) {
     myFixture.configureByFiles(filePath);
     myFixture.copyFileToProject(ANDROID_MANIFEST);
     final ApiCreator creator = new ApiCreator(myFixture.getProject(), myFixture.getEditor(), myFixture.getFile());
-    assertEquals(enable, creator.eligibleForInsertingAppIndexingApiCode());
+    assertEquals(statusCode, creator.eligibleForInsertingAppIndexingApiCode());
   }
 
   /**

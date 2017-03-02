@@ -22,6 +22,7 @@ import com.android.tools.idea.gradle.dsl.model.dependencies.ArtifactDependencyMo
 import com.android.tools.idea.gradle.dsl.model.dependencies.ArtifactDependencySpec;
 import com.android.tools.idea.gradle.dsl.model.dependencies.CommonConfigurationNames;
 import com.android.tools.idea.gradle.dsl.model.dependencies.DependenciesModel;
+import com.google.appindexing.util.AppIndexingBundle;
 import com.google.appindexing.util.DeepLinkUtils;
 import com.google.appindexing.util.ManifestUtils;
 import com.google.common.collect.Lists;
@@ -29,7 +30,6 @@ import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.intellij.ide.highlighter.JavaFileType;
 import com.intellij.lang.java.JavaLanguage;
-import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.module.Module;
@@ -143,7 +143,7 @@ public final class ApiCreator {
   private List<PsiStatement> myStartStatements = Lists.newArrayList();
   private List<PsiStatement> myEndStatements = Lists.newArrayList();
 
-  private Map<String, String> myImportClasses = Maps.newHashMap();
+  private static Map<String, String> myImportClasses = Maps.newHashMap();
 
   public ApiCreator(@NotNull Project project, @NotNull Editor editor, @NotNull PsiFile file) {
     myProject = project;
@@ -163,7 +163,6 @@ public final class ApiCreator {
       }
       myDeepLink = getFirstDeepLinkOfActivity();
     }
-
     myFactory = (PsiElementFactory)JVMElementFactories.getFactory(JavaLanguage.INSTANCE, myProject);
     myCodeStyleManager = CodeStyleManager.getInstance(myProject);
     myImportClasses.put(CLASS_ACTION, CLASS_ACTION_FULL);
@@ -176,31 +175,73 @@ public final class ApiCreator {
   /**
    * @return true if the current psi file is eligible to insert app indexing api.
    */
-  public boolean eligibleForInsertingAppIndexingApiCode() {
-    if (myModule == null || myActivity == null || myFactory == null || myCodeStyleManager == null || StringUtil.isEmpty(myDeepLink)) {
-      Logger.getInstance(ApiCreator.class).info("Unable to generate App Indexing API code.");
-      return false;
+  @NotNull
+  public InsertStatusCode eligibleForInsertingAppIndexingApiCode() {
+    if (!(myFile instanceof PsiJavaFile)) {
+      return InsertStatusCode.NON_JAVA_FILE;
+    }
+    if (myActivity == null) {
+      return InsertStatusCode.JAVA_FILE_WITHOUT_ACTIVITY;
+    }
+    assert (myModule != null);
+    assert (myFactory != null);
+    assert (myCodeStyleManager != null);
+
+    if (StringUtil.isEmpty(myDeepLink)) {
+      return InsertStatusCode.DEEP_LINK_MISSING;
     }
     if (myOnStart == null || myOnStop == null) {
-      return true;
+      return InsertStatusCode.SUCCESS;
     }
     if (myStartStatements.isEmpty() || myIndexUpdateStatements.isEmpty() || myEndStatements.isEmpty()) {
-      return true;
+      return InsertStatusCode.SUCCESS;
     }
-    return false;
+    return InsertStatusCode.API_EXISTS;
   }
+
+  /**
+   * Status code list for code insertion.
+   */
+  public enum InsertStatusCode {
+    SUCCESS, // App Indexing code is inserted successfully
+    NON_JAVA_FILE, // Failed to insert into a non-java file.
+    JAVA_FILE_WITHOUT_ACTIVITY, // Failed to insert into a java file which doesn't contain Activity class definition.
+    DEEP_LINK_MISSING, // Could not find a valid app URL in the current module
+    DEPENDENCY_MISSING, // App Indexing library is missing in project dependency list.
+    API_EXISTS; // App Indexing code already presents.
+
+    private final String message;
+
+    InsertStatusCode() {
+      if (this.name() == "SUCCESS") {
+        // Don't show message when the inserting is successful.
+        this.message = "";
+      } else {
+        this.message = AppIndexingBundle.message("app.indexing.code.insert.error." + name().toLowerCase());
+      }
+    }
+
+    public String getMessage() {
+      return message;
+    }
+  }
+
 
   /**
    * Insert the AppIndexing API code for the activity.
    *
-   * @return true if code inserted successfully, false otherwise.
+   * @return Status of code inserting.
    */
-  public boolean insertAppIndexingApiCodeForActivity() {
-    if (eligibleForInsertingAppIndexingApiCode() && hasEnoughDependencies(myModule)) {
-      insertAppIndexingApiCodeInJavaFile();
-      return true;
+  @NotNull
+  public InsertStatusCode insertAppIndexingApiCodeForActivity() {
+    if (!hasEnoughDependencies(myModule)) {
+      return InsertStatusCode.DEPENDENCY_MISSING;
     }
-    return false;
+    InsertStatusCode statusCode = eligibleForInsertingAppIndexingApiCode();
+    if (statusCode == InsertStatusCode.SUCCESS) {
+      insertAppIndexingApiCodeInJavaFile();
+    }
+    return statusCode;
   }
 
   /**
@@ -370,7 +411,7 @@ public final class ApiCreator {
 
   /**
    * Return the first deep link of the current activity in AndroidManifest.xml.
-   * 
+   *
    * @return null if there's no deep link defined for the current activity.
    */
   @Nullable

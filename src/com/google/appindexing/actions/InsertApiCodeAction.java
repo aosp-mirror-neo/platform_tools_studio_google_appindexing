@@ -43,8 +43,6 @@ public class InsertApiCodeAction implements AssistActionHandler {
 
   private static final String ACTION_KEY = "firebase_app_indexing.insert_app_indexing_api_code";
 
-  private static final String INSERT_ERROR_DIALOG_TITLE = "App Indexing Code Insert Error";
-
   @NotNull
   @Override
   public String getId() {
@@ -55,20 +53,21 @@ public class InsertApiCodeAction implements AssistActionHandler {
   public void handleAction(@NotNull ActionData actionData, @NotNull Project project) {
     Editor editor = FileEditorManager.getInstance(project).getSelectedTextEditor();
     if (editor == null) {
-      Messages.showErrorDialog(AppIndexingBundle.message("app.indexing.code.insert.not.activity.file"),
+      Messages.showErrorDialog(AppIndexingBundle.message("app.indexing.code.insert.error.non_java_file"),
                                AppIndexingBundle.message("app.indexing.code.insert.error.title"));
       return;
     }
 
     PsiFile file = PsiDocumentManager.getInstance(project).getPsiFile(editor.getDocument());
     if (file == null || !(file instanceof PsiJavaFile)) {
-      Messages.showErrorDialog("Please navigate to activity java file first", INSERT_ERROR_DIALOG_TITLE);
+      Messages.showErrorDialog(AppIndexingBundle.message("app.indexing.code.insert.error.non_java_file"),
+                               AppIndexingBundle.message("app.indexing.code.insert.error.title"));
       return;
     }
     ApiCreator creator = new ApiCreator(project, editor, file);
-    if (!creator.eligibleForInsertingAppIndexingApiCode()) {
-      Messages.showErrorDialog(AppIndexingBundle.message("app.indexing.code.insert.fail.reason"),
-                               AppIndexingBundle.message("app.indexing.code.insert.error.title"));
+    ApiCreator.InsertStatusCode statusCode = creator.eligibleForInsertingAppIndexingApiCode();
+    if (statusCode != ApiCreator.InsertStatusCode.SUCCESS) {
+      Messages.showErrorDialog(statusCode.getMessage(), AppIndexingBundle.message("app.indexing.code.insert.error.title"));
       return;
     }
     UsageTracker.getInstance().log(AndroidStudioEvent.newBuilder()
@@ -77,9 +76,9 @@ public class InsertApiCodeAction implements AssistActionHandler {
     new WriteCommandAction(project) {
       @Override
       protected void run(@NotNull final Result result) throws Throwable {
-        if (!creator.insertAppIndexingApiCodeForActivity()) {
-          Messages.showErrorDialog(AppIndexingBundle.message("app.indexing.code.insert.dependency.missing.error"),
-                                   AppIndexingBundle.message("app.indexing.code.insert.error.title"));
+        ApiCreator.InsertStatusCode statusCode = creator.insertAppIndexingApiCodeForActivity();
+        if (statusCode != ApiCreator.InsertStatusCode.SUCCESS) {
+          Messages.showErrorDialog(statusCode.getMessage(), AppIndexingBundle.message("app.indexing.code.insert.error.title"));
         }
       }
     }.execute();
