@@ -17,7 +17,6 @@ package com.google.appindexing.editor;
 
 import com.google.api.client.util.Maps;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleTask;
-import com.google.appindexing.fetchasgoogle.FetchAsGoogleTask.ErrorCode;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleTask.Status;
 import com.google.appindexing.ui.ResultPanel;
 import com.intellij.codeHighlighting.BackgroundEditorHighlighter;
@@ -52,21 +51,12 @@ public class AppIndexingFileEditor implements FileEditor {
   private JPanel myResultsPanel;
 
   private static final Map<Status, String> STATUS_TO_TEXT = Maps.newHashMap();
-  private static final Map<ErrorCode, String> ERROR_TO_TEXT = Maps.newHashMap();
 
   static {
     STATUS_TO_TEXT.put(Status.NOT_STARTED, "The task has not started yet.");
     STATUS_TO_TEXT.put(Status.BUILDING_APK, "Building APK...");
     STATUS_TO_TEXT.put(Status.UPLOADING_APK, "Uploading APK to Firebase App Indexing testing service...");
     STATUS_TO_TEXT.put(Status.FETCHING_RESULT, "Testing; takes about 2 minutes to complete.");
-
-    ERROR_TO_TEXT.put(ErrorCode.UNKNOWN, "Test failed for unknown reason.");
-    ERROR_TO_TEXT.put(ErrorCode.BUILD_APK_FAILED, "Build APK failed.");
-    ERROR_TO_TEXT.put(ErrorCode.UPLOAD_APK_FAILED, "Upload APK failed.");
-    ERROR_TO_TEXT.put(ErrorCode.FETCH_RESULT_FAILED, "Fetch App Indexing result failed.");
-    ERROR_TO_TEXT.put(ErrorCode.NEED_SIGNIN, "Please sign in.");
-    ERROR_TO_TEXT.put(ErrorCode.NETWORK_ERROR, "Network error, please try later.");
-    ERROR_TO_TEXT.put(ErrorCode.INTENT_URL_NOT_SUPPORTED, "Intent url is not supported.");
   }
 
   private AppIndexingVirtualFile myFile;
@@ -93,6 +83,7 @@ public class AppIndexingFileEditor implements FileEditor {
   private void refreshUi() {
     FetchAsGoogleTask task = myFile.getFetchAsGoogleTask();
     Status status = task.getStatus();
+    ResultPanel resultPanel = null;
     switch (status) {
       case NOT_STARTED:
       case BUILDING_APK:
@@ -102,15 +93,8 @@ public class AppIndexingFileEditor implements FileEditor {
         break;
       case FAIL:
       case SUCCESS:
-        ResultPanel resultPanel;
-        if (status == Status.FAIL) {
-          resultPanel = ResultPanel
-            .buildFromFailedFetch(task.getCreatedTime(), myFile.getDeepLink(), task.getLanguage(), ERROR_TO_TEXT.get(task.getErrorCode()));
-        }
-        else {
-          resultPanel =
-            ResultPanel.buildFromSuccessFetch(task.getCreatedTime(), myFile.getDeepLink(), task.getLanguage(), task.getFetchResponse());
-        }
+        resultPanel =
+          ResultPanel.buildPanelFromFetchTask(task, myFile.getDeepLink());
         myResultsPanel.add(resultPanel);
         ((CardLayout)myRootPanel.getLayout()).show(myRootPanel, "results");
     }

@@ -20,7 +20,6 @@ import com.android.tools.swing.util.FormScalingUtil;
 import com.google.api.client.util.Lists;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleClient;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleTask;
-import com.google.appindexing.fetchasgoogle.SupportedLanguage;
 import com.google.appindexing.util.DeepLinkUtils;
 import com.google.appindexing.util.ManifestUtils;
 import com.google.gct.login.GoogleLogin;
@@ -40,7 +39,6 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.DialogWrapper;
 import com.intellij.openapi.ui.ValidationInfo;
 import com.intellij.psi.xml.XmlFile;
-import com.intellij.ui.ComboboxSpeedSearch;
 import com.intellij.ui.ListCellRendererWrapper;
 import com.intellij.ui.SortedComboBoxModel;
 import com.intellij.ui.TextFieldWithHistory;
@@ -53,11 +51,8 @@ import javax.swing.plaf.basic.BasicComboBoxEditor;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.net.URI;
 import java.util.Comparator;
 import java.util.List;
-
-import static com.google.appindexing.fetchasgoogle.SupportedLanguage.Language;
 
 /**
  * A dialog which setup config and start a Fetch as Google task.
@@ -67,14 +62,10 @@ public class AppIndexingDialog extends DialogWrapper {
 
   private static final String MODULE_NOT_SPECIFIED_WARNING = "Module not provided";
   private static final String DEEP_LINK_NOT_SPECIFIED_WARNING = "URL not provided";
-  private static final String LANGUAGE_NOT_SPECIFIED_WARNING = "Language not provided";
   private static final String NO_LOGIN_WARNING = "Sign in with your Google account to test App Indexing";
-  private static final String HELP_URL = "https://developer.android.com/r/studio-ui/app-indexing-test.html";
+  private static final String HELP_URL = "https://firebase.google.com/docs/app-indexing/android/test";
   private static final Logger getLog() { return Logger.getInstance(FetchAsGoogleTask.class); }
 
-
-
-  private JComboBox myLanguageComboBox;
   private JPanel myPanel;
   private JComboBox myModulesComboBox;
   private JLabel myWarningLabel;
@@ -82,19 +73,14 @@ public class AppIndexingDialog extends DialogWrapper {
   private TextFieldWithHistory myDeepLinkInputField;
   private JPanel myWarningPanel;
   private JLabel myWarningTitle;
+  private JRadioButton myBuildApkRadioButton;
+  private JRadioButton myUseApkInPlayRadioButton;
 
   private final SortedComboBoxModel<Module> myModules = new SortedComboBoxModel<Module>(
     new Comparator<Module>() {
       @Override
       public int compare(final Module module, final Module module1) {
         return module.getName().compareToIgnoreCase(module1.getName());
-      }
-    });
-  private final SortedComboBoxModel<Language> myLanguages = new SortedComboBoxModel<Language>(
-    new Comparator<Language>() {
-      @Override
-      public int compare(final Language language0, final Language language1) {
-        return language0.getName().compareTo(language1.getName());
       }
     });
 
@@ -140,53 +126,23 @@ public class AppIndexingDialog extends DialogWrapper {
     myDeepLinkInputField.setHistorySize(-1);
     myDeepLinkInputField.setHistory(getDeepLinks());
 
-    new ComboboxSpeedSearch(myLanguageComboBox){
-      @Override
-      protected String getElementText(Object element) {
-        if (element instanceof Language){
-          return ((Language)element).getDisplayName();
-        } else if (element == null) {
-          return "<no language>";
-        }
-        return super.getElementText(element);
+    myLoginButton.addActionListener(e -> {
+      try {
+        myLoginButton.setEnabled(false);
+        GoogleLogin.promptToLogIn(null, new IGoogleLoginCompletedCallback() {
+          @Override
+          public void onLoginCompleted() {
+            ApplicationManager.getApplication().invokeLater(new Runnable() {
+              @Override
+              public void run() {
+                verifyInput();
+              }
+            }, ModalityState.any());
+          }
+        });
       }
-    };
-    myLanguages.addAll(SupportedLanguage.getSupportedLanguage());
-    myLanguageComboBox.setModel(myLanguages);
-    myLanguageComboBox.setSelectedIndex(0);
-    myLanguageComboBox.setRenderer(new ListCellRendererWrapper<Language>() {
-      @Override
-      public void customize(final JList list, final Language value, final int index, final boolean selected, final boolean hasFocus) {
-        if (value != null) {
-          setText(value.getDisplayName());
-        }
-        else {
-          setText("<no language>");
-        }
-      }
-    });
-    myLanguageComboBox.setSelectedItem(SupportedLanguage.getDefaultLanguage());
-
-    myLoginButton.addActionListener(new ActionListener() {
-      @Override
-      public void actionPerformed(ActionEvent e) {
-        try {
-          myLoginButton.setEnabled(false);
-          GoogleLogin.promptToLogIn(null, new IGoogleLoginCompletedCallback() {
-            @Override
-            public void onLoginCompleted() {
-              ApplicationManager.getApplication().invokeLater(new Runnable() {
-                @Override
-                public void run() {
-                  verifyInput();
-                }
-              }, ModalityState.any());
-            }
-          });
-        }
-        catch (Exception ex) {
-          getLog().warn("Login fail", ex);
-        }
+      catch (Exception ex) {
+        getLog().warn("Login fail", ex);
       }
     });
 
@@ -194,6 +150,9 @@ public class AppIndexingDialog extends DialogWrapper {
     myWarningTitle.setFont(myWarningTitle.getFont().deriveFont(Font.BOLD));
     myWarningPanel.setVisible(false); // Hide warning message in default
 
+    ButtonGroup group = new ButtonGroup();
+    group.add(myBuildApkRadioButton);
+    group.add(myUseApkInPlayRadioButton);
     doValidate();
   }
 
@@ -224,14 +183,15 @@ public class AppIndexingDialog extends DialogWrapper {
       try {
         FetchAsGoogleTask task =
           FetchAsGoogleTask.createFetchAsGoogleTask(myProject, myModules.getSelectedItem(), myDeepLinkInputField.getText(),
-                                                    (Language) myLanguageComboBox.getSelectedItem());
+                                                    myBuildApkRadioButton.isSelected());
         UsageTracker.getInstance().log(AndroidStudioEvent.newBuilder()
                                          .setCategory(EventCategory.APP_INDEXING)
                                          .setKind(EventKind.APP_INDEXING_START_FEAG_TASK));
 
         ApplicationManager.getApplication().executeOnPooledThread(task);
         super.doOKAction();
-      } catch (FetchAsGoogleClient.FetchAsGoogleException ex) {
+      }
+      catch (FetchAsGoogleClient.FetchAsGoogleException ex) {
         // This should happen very unlikely.
         getLog().warn(ex);
       }
@@ -259,11 +219,6 @@ public class AppIndexingDialog extends DialogWrapper {
     }
     if (myDeepLinkInputField.getText().isEmpty()) {
       myWarningLabel.setText(DEEP_LINK_NOT_SPECIFIED_WARNING);
-      myWarningPanel.setVisible(true);
-      return false;
-    }
-    if (myLanguageComboBox.getSelectedItem() == null) {
-      myWarningLabel.setText(LANGUAGE_NOT_SPECIFIED_WARNING);
       myWarningPanel.setVisible(true);
       return false;
     }
