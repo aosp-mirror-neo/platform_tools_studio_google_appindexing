@@ -44,5 +44,6 @@
     <orderEntry type="module" module-name="analytics-protos" />
     <orderEntry type="module" module-name="analytics-tracker" />
     <orderEntry type="module" module-name="android-plugin" />
+    <orderEntry type="module" module-name="url-assistant" />
   </component>
 </module>

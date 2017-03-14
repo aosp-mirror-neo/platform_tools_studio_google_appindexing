@@ -31,7 +31,7 @@ import com.google.api.services.fetchasgoogle_pa.model.FetchResponse;
 import com.google.appindexing.editor.AppIndexingVirtualFile;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleClient.FetchAsGoogleException;
 import com.google.appindexing.util.AppIndexingBundle;
-import com.google.appindexing.util.ManifestUtils;
+import com.google.urlassistant.util.ManifestUtils;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.diagnostic.Logger;

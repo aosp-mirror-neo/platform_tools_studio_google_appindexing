@@ -24,10 +24,11 @@ import com.android.tools.idea.gradle.dsl.model.dependencies.CommonConfigurationN
 import com.android.tools.idea.gradle.dsl.model.dependencies.DependenciesModel;
 import com.google.appindexing.util.AppIndexingBundle;
 import com.google.appindexing.util.DeepLinkUtils;
-import com.google.appindexing.util.ManifestUtils;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
+import com.google.urlassistant.util.ManifestUtils;
+import com.google.urlassistant.util.StatementFilter;
 import com.intellij.ide.highlighter.JavaFileType;
 import com.intellij.lang.java.JavaLanguage;
 import com.intellij.openapi.editor.Document;

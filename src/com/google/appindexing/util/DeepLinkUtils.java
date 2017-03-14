@@ -17,6 +17,7 @@ package com.google.appindexing.util;
 
 import com.android.SdkConstants;
 import com.google.common.collect.Lists;
+import com.google.urlassistant.util.ManifestUtils;
 import com.intellij.psi.xml.XmlTag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
