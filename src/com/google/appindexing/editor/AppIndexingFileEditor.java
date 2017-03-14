@@ -25,6 +25,7 @@ import com.intellij.openapi.fileEditor.FileEditor;
 import com.intellij.openapi.fileEditor.FileEditorLocation;
 import com.intellij.openapi.fileEditor.FileEditorState;
 import com.intellij.openapi.util.Key;
+import com.intellij.openapi.util.UserDataHolderBase;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.components.JBScrollPane;
 import com.intellij.util.ui.AsyncProcessIcon;
@@ -39,7 +40,7 @@ import java.util.Map;
 /**
  * The file editor for displaying fetch as google result, it shows the users  a screenshot of the app and crawling information.
  */
-public class AppIndexingFileEditor implements FileEditor {
+public class AppIndexingFileEditor extends UserDataHolderBase implements FileEditor {
 
   private JBScrollPane myScrollPane;
 
