@@ -15,6 +15,7 @@
  */
 package com.google.appindexing.api;
 
+import com.android.SdkConstants;
 import com.google.common.base.CharMatcher;
 import com.google.common.base.Splitter;
 import com.intellij.codeInsight.template.impl.TemplateManagerImpl;
@@ -22,18 +23,21 @@ import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.PathManager;
 import com.intellij.openapi.command.CommandProcessor;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiFile;
+import com.intellij.psi.PsiJavaFile;
 import com.intellij.psi.PsiManager;
 import com.intellij.psi.codeStyle.CodeStyleSettings;
 import com.intellij.psi.codeStyle.CodeStyleSettingsManager;
+import com.intellij.psi.util.InheritanceUtil;
 import org.jetbrains.android.AndroidTestCase;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class ApiCreatorTest extends AndroidTestCase {
   private static final String BASE_PATH = PathManager.getHomePath() + "/../studio/google/appindexing/testData/ApiCreator";
 
   private static final String ANDROID_MANIFEST = "AndroidManifest.xml";
-  private static final String CARET_NOT_IN_JAVA_FILE = "caret_not_in_java_file.xml";
   private static final String JAVA_FILE_NOT_ACTIVITY = "src/NotActivity.java";
   private static final String JAVA_FILE_HAS_APP_INDEXING_START_AND_END = "src/HasAppIndexingStartAndEnd.java";
   private static final String JAVA_FILE_SPECIAL_STATEMENT = "src/SpecialStatement.java";
@@ -84,16 +88,12 @@ public class ApiCreatorTest extends AndroidTestCase {
     }
   }
 
-  public void testCaretInAndroidManifest() throws Exception {
-    doEnableTest(CARET_NOT_IN_JAVA_FILE, ApiCreator.InsertStatusCode.NON_JAVA_FILE);
-  }
-
   public void testClassNotInheritActivity() throws Exception {
     doEnableTest(JAVA_FILE_NOT_ACTIVITY, ApiCreator.InsertStatusCode.JAVA_FILE_WITHOUT_ACTIVITY);
   }
 
   public void testHasAppIndexingApiStartAndEnd() throws Exception {
-    doEnableTest(JAVA_FILE_HAS_APP_INDEXING_START_AND_END, ApiCreator.InsertStatusCode.SUCCESS);
+    doEnableTest(JAVA_FILE_HAS_APP_INDEXING_START_AND_END, ApiCreator.InsertStatusCode.DEPENDENCY_MISSING);
   }
 
   /**
@@ -101,7 +101,7 @@ public class ApiCreatorTest extends AndroidTestCase {
    * such as block statements, declaration statements and loop statement.
    */
   public void testSpecialStatement() throws Exception {
-    doEnableTest(JAVA_FILE_SPECIAL_STATEMENT, ApiCreator.InsertStatusCode.SUCCESS);
+    doEnableTest(JAVA_FILE_SPECIAL_STATEMENT, ApiCreator.InsertStatusCode.DEPENDENCY_MISSING);
   }
 
   public void testEmptyActivity() throws Exception {
@@ -159,7 +159,12 @@ public class ApiCreatorTest extends AndroidTestCase {
   private void doEnableTest(@NotNull String filePath, ApiCreator.InsertStatusCode statusCode) {
     myFixture.configureByFiles(filePath);
     myFixture.copyFileToProject(ANDROID_MANIFEST);
-    final ApiCreator creator = new ApiCreator(myFixture.getProject(), myFixture.getEditor(), myFixture.getFile());
+    PsiClass activity = getActivityClass(myFixture.getFile());
+    if (activity == null) {
+      assertEquals(statusCode, ApiCreator.InsertStatusCode.JAVA_FILE_WITHOUT_ACTIVITY);
+      return;
+    }
+    final ApiCreator creator = new ApiCreator(myFixture.getProject(), myFixture.getFile(), activity);
     assertEquals(statusCode, creator.eligibleForInsertingAppIndexingApiCode());
   }
 
@@ -169,7 +174,7 @@ public class ApiCreatorTest extends AndroidTestCase {
   private void doJavaFileTest(@NotNull String testFilePath, @NotNull String expectedFilePath) {
     myFixture.configureByFiles(testFilePath);
     myFixture.copyFileToProject(ANDROID_MANIFEST);
-    final ApiCreator creator = new ApiCreator(myFixture.getProject(), myFixture.getEditor(), myFixture.getFile());
+    final ApiCreator creator = new ApiCreator(myFixture.getProject(), myFixture.getFile(), getActivityClass(myFixture.getFile()));
     CommandProcessor.getInstance().executeCommand(null, new Runnable() {
       @Override
       public void run() {
@@ -225,5 +230,23 @@ public class ApiCreatorTest extends AndroidTestCase {
     builder.append(moduleFilePath.substring(0, moduleFilePath.lastIndexOf("/")));
     builder.append("/build.gradle");
     return builder.toString();
+  }
+
+  /**
+   * Gets the activity class contained by the psi file.
+   *
+   * @param file psi file which may contain activity class
+   * @return the first class which is inherited from CLASS_ACTIVITY
+   */
+  @Nullable
+  static PsiClass getActivityClass(@NotNull PsiFile file) {
+    if (!(file instanceof PsiJavaFile)) return null;
+    PsiClass[] classes = ((PsiJavaFile)file).getClasses();
+    for (PsiClass candidate : classes) {
+      if (InheritanceUtil.isInheritor(candidate, SdkConstants.CLASS_ACTIVITY)) {
+        return candidate;
+      }
+    }
+    return null;
   }
 }

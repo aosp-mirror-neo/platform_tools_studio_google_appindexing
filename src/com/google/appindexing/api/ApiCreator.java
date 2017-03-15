@@ -27,12 +27,12 @@ import com.google.appindexing.util.DeepLinkUtils;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
+import com.google.urlassistant.util.InsertCodeUtils;
 import com.google.urlassistant.util.ManifestUtils;
 import com.google.urlassistant.util.StatementFilter;
 import com.intellij.ide.highlighter.JavaFileType;
 import com.intellij.lang.java.JavaLanguage;
 import com.intellij.openapi.editor.Document;
-import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.module.ModuleUtilCore;
 import com.intellij.openapi.project.Project;
@@ -40,7 +40,6 @@ import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.*;
 import com.intellij.psi.codeStyle.CodeStyleManager;
 import com.intellij.psi.codeStyle.JavaCodeStyleManager;
-import com.intellij.psi.util.InheritanceUtil;
 import com.intellij.psi.xml.XmlFile;
 import com.intellij.psi.xml.XmlTag;
 import com.intellij.util.text.VersionComparatorUtil;
@@ -146,24 +145,23 @@ public final class ApiCreator {
 
   private static Map<String, String> myImportClasses = Maps.newHashMap();
 
-  public ApiCreator(@NotNull Project project, @NotNull Editor editor, @NotNull PsiFile file) {
+  public ApiCreator(@NotNull Project project, @NotNull PsiFile file, @NotNull PsiClass activityClass) {
     myProject = project;
     myFile = file;
     myModule = ModuleUtilCore.findModuleForFile(myFile.getVirtualFile(), myProject);
+    myActivity = activityClass;
 
-    myActivity = getActivityClass(file);
-    if (myActivity != null) {
-      myOnStart = getMethodBodyByName("onStart", SIGNATURE_ON_START, myActivity);
-      myOnStop = getMethodBodyByName("onStop", SIGNATURE_ON_STOP, myActivity);
-      if (myOnStart != null) {
-        myIndexUpdateStatements = StatementFilter.filterCodeBlock(FIREBASE_APP_INDEX_UPDATE, myOnStart);
-        myStartStatements = StatementFilter.filterCodeBlock(FIREBASE_USER_ACTION_START, myOnStart);
-      }
-      if (myOnStop != null) {
-        myEndStatements = StatementFilter.filterCodeBlock(FIREBASE_USER_ACTION_END, myOnStop);
-      }
-      myDeepLink = getFirstDeepLinkOfActivity();
+    myOnStart = InsertCodeUtils.getMethodBodyByName("onStart", SIGNATURE_ON_START, myActivity);
+    myOnStop = InsertCodeUtils.getMethodBodyByName("onStop", SIGNATURE_ON_STOP, myActivity);
+    if (myOnStart != null) {
+      myIndexUpdateStatements = StatementFilter.filterCodeBlock(FIREBASE_APP_INDEX_UPDATE, myOnStart);
+      myStartStatements = StatementFilter.filterCodeBlock(FIREBASE_USER_ACTION_START, myOnStart);
     }
+    if (myOnStop != null) {
+      myEndStatements = StatementFilter.filterCodeBlock(FIREBASE_USER_ACTION_END, myOnStop);
+    }
+    myDeepLink = getFirstDeepLinkOfActivity();
+
     myFactory = (PsiElementFactory)JVMElementFactories.getFactory(JavaLanguage.INSTANCE, myProject);
     myCodeStyleManager = CodeStyleManager.getInstance(myProject);
     myImportClasses.put(CLASS_ACTION, CLASS_ACTION_FULL);
@@ -185,6 +183,9 @@ public final class ApiCreator {
       return InsertStatusCode.JAVA_FILE_WITHOUT_ACTIVITY;
     }
     assert (myModule != null);
+    if (!hasEnoughDependencies(myModule)) {
+      return InsertStatusCode.DEPENDENCY_MISSING;
+    }
     assert (myFactory != null);
     assert (myCodeStyleManager != null);
 
@@ -217,7 +218,8 @@ public final class ApiCreator {
       if (this.name() == "SUCCESS") {
         // Don't show message when the inserting is successful.
         this.message = "";
-      } else {
+      }
+      else {
         this.message = AppIndexingBundle.message("app.indexing.code.insert.error." + name().toLowerCase());
       }
     }
@@ -235,9 +237,6 @@ public final class ApiCreator {
    */
   @NotNull
   public InsertStatusCode insertAppIndexingApiCodeForActivity() {
-    if (!hasEnoughDependencies(myModule)) {
-      return InsertStatusCode.DEPENDENCY_MISSING;
-    }
     InsertStatusCode statusCode = eligibleForInsertingAppIndexingApiCode();
     if (statusCode == InsertStatusCode.SUCCESS) {
       insertAppIndexingApiCodeInJavaFile();
@@ -465,63 +464,13 @@ public final class ApiCreator {
   }
 
   /**
-   * Gets the activity class contained by the psi file.
-   *
-   * @param file psi file which may contain activity class
-   * @return the first class which is inherited from CLASS_ACTIVITY
-   */
-  @Nullable
-  private static PsiClass getActivityClass(@NotNull PsiFile file) {
-    if (!(file instanceof PsiJavaFile)) return null;
-    PsiClass[] classes = ((PsiJavaFile)file).getClasses();
-    for (PsiClass candidate : classes) {
-      if (InheritanceUtil.isInheritor(candidate, SdkConstants.CLASS_ACTIVITY)) {
-        return candidate;
-      }
-    }
-    return null;
-  }
-
-  /**
-   * Gets the body of the method in a specific class, given the method name.
-   *
-   * @param name               The method name.
-   * @param parametersTypeName The type name of the parameters in the specific method.
-   * @param psiClass           The class to find method in.
-   * @return The code block body of the method, which will be null if no method is found with designated name or parameters.
-   */
-  @Nullable
-  public static PsiCodeBlock getMethodBodyByName(@NotNull String name,
-                                                 @NotNull List<String> parametersTypeName,
-                                                 @NotNull PsiClass psiClass) {
-    PsiMethod[] psiMethods = psiClass.findMethodsByName(name, false);
-    for (PsiMethod psiMethod : psiMethods) {
-      PsiType[] types = psiMethod.getSignature(PsiSubstitutor.EMPTY).getParameterTypes();
-      if (types.length != parametersTypeName.size()) {
-        continue;
-      }
-      boolean correctSignature = true;
-      for (int i = 0; i < types.length; i++) {
-        if (!types[i].getCanonicalText().equals(parametersTypeName.get(i))) {
-          correctSignature = false;
-          break;
-        }
-      }
-      if (correctSignature) {
-        return psiMethod.getBody();
-      }
-    }
-    return null;
-  }
-
-  /**
    * Inserts a single import statement.
    *
    * @param className The name of the import class.
    */
   private void insertSingleImportIfNeeded(@NotNull String className) {
     PsiImportList importList = ((PsiJavaFile)myFile).getImportList();
-    if (importList != null && !hasImportStatement(importList, className)) {
+    if (importList != null && !InsertCodeUtils.hasImportStatement(importList, className)) {
       String dummyFileName = "_Dummy_" + className + "_." + JavaFileType.INSTANCE.getDefaultExtension();
       PsiJavaFile aFile = (PsiJavaFile)PsiFileFactory.getInstance(myProject)
         .createFileFromText(dummyFileName, JavaFileType.INSTANCE, "import " + className + ";");
@@ -535,28 +484,13 @@ public final class ApiCreator {
   }
 
   /**
-   * If an class has been imported in the importList.
-   *
-   * @param importList The import list.
-   * @param className  The name of the class to be imported.
-   * @return True if an class has been imported.
-   */
-  public static boolean hasImportStatement(@NotNull PsiImportList importList, @NotNull String className) {
-    String packageName = className.substring(0, className.lastIndexOf('.'));
-    PsiImportStatement singleImport = importList.findSingleClassImportStatement(className);
-    PsiImportStatement onDemandImport = importList.findOnDemandImportStatement(packageName);
-    return singleImport != null || onDemandImport != null;
-  }
-
-
-  /**
    * Check if the existing dependencies are enough to insert App Indexing code.
    *
    * @param module Supports null for convenience as some APIs return null modules. If null, this method aborts early.
    * @return true if there are enough dependencies.
    */
   // TODO: Consider to replace this method with DependencyStateManager.getPendingDependencies method, once it's refactored out from firebase module.
-  static boolean hasEnoughDependencies(@Nullable Module module) {
+  public static boolean hasEnoughDependencies(@Nullable Module module) {
     if (module == null) {
       return false;
     }

@@ -15,29 +15,14 @@
  */
 package com.google.appindexing.actions;
 
-import com.android.tools.analytics.UsageTracker;
 import com.android.tools.idea.assistant.AssistActionHandler;
 import com.android.tools.idea.assistant.datamodel.ActionData;
-import com.google.appindexing.api.ApiCreator;
-import com.google.appindexing.util.AppIndexingBundle;
-import com.google.wireless.android.sdk.stats.AndroidStudioEvent;
-import com.google.wireless.android.sdk.stats.AndroidStudioEvent.EventCategory;
-import com.google.wireless.android.sdk.stats.AndroidStudioEvent.EventKind;
-import com.intellij.openapi.application.Result;
-import com.intellij.openapi.command.WriteCommandAction;
-import com.intellij.openapi.editor.Editor;
-import com.intellij.openapi.fileEditor.FileEditorManager;
+import com.google.appindexing.ui.InsertApiCodeDialog;
 import com.intellij.openapi.project.Project;
-import com.intellij.openapi.ui.Messages;
-import com.intellij.psi.PsiDocumentManager;
-import com.intellij.psi.PsiFile;
-import com.intellij.psi.PsiJavaFile;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * An action to insert App Indexing API code on the activity which is opened by currently selected text editor.
- * If the file opened by currently selected text editor does not contain an activity class, insert operation will be failed.
- * TODO: Because current action handling logic is not intuitive for developers, rewrite it to pop up an activity/app links selecting dialog and show error message in the dialog in Android Studio 2.5.
+ * An action to insert App Indexing API code on the activity which is selected from the pop-up dialog.
  */
 public class InsertApiCodeAction implements AssistActionHandler {
 
@@ -51,36 +36,8 @@ public class InsertApiCodeAction implements AssistActionHandler {
 
   @Override
   public void handleAction(@NotNull ActionData actionData, @NotNull Project project) {
-    Editor editor = FileEditorManager.getInstance(project).getSelectedTextEditor();
-    if (editor == null) {
-      Messages.showErrorDialog(AppIndexingBundle.message("app.indexing.code.insert.error.non_java_file"),
-                               AppIndexingBundle.message("app.indexing.code.insert.error.title"));
-      return;
-    }
-
-    PsiFile file = PsiDocumentManager.getInstance(project).getPsiFile(editor.getDocument());
-    if (file == null || !(file instanceof PsiJavaFile)) {
-      Messages.showErrorDialog(AppIndexingBundle.message("app.indexing.code.insert.error.non_java_file"),
-                               AppIndexingBundle.message("app.indexing.code.insert.error.title"));
-      return;
-    }
-    ApiCreator creator = new ApiCreator(project, editor, file);
-    ApiCreator.InsertStatusCode statusCode = creator.eligibleForInsertingAppIndexingApiCode();
-    if (statusCode != ApiCreator.InsertStatusCode.SUCCESS) {
-      Messages.showErrorDialog(statusCode.getMessage(), AppIndexingBundle.message("app.indexing.code.insert.error.title"));
-      return;
-    }
-    UsageTracker.getInstance().log(AndroidStudioEvent.newBuilder()
-                                     .setCategory(EventCategory.APP_INDEXING)
-                                     .setKind(EventKind.APP_INDEXING_API_CODE_CREATED));
-    new WriteCommandAction(project) {
-      @Override
-      protected void run(@NotNull final Result result) throws Throwable {
-        ApiCreator.InsertStatusCode statusCode = creator.insertAppIndexingApiCodeForActivity();
-        if (statusCode != ApiCreator.InsertStatusCode.SUCCESS) {
-          Messages.showErrorDialog(statusCode.getMessage(), AppIndexingBundle.message("app.indexing.code.insert.error.title"));
-        }
-      }
-    }.execute();
+    InsertApiCodeDialog dialog = new InsertApiCodeDialog(project);
+    dialog.pack();
+    dialog.show();
   }
 }
