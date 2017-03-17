@@ -26,7 +26,6 @@ iml_module(
         "//tools/idea/java/java-psi-api[module]",
         "//tools/idea/java/java-psi-impl[module]",
         "//tools/idea/plugins/groovy/groovy-psi[module]",
-        "//tools/idea/.idea/libraries:google-api-java-client",
         "//tools/studio/google/appindexing/lib:fetchasgoogle",
         "//tools/idea:java-analysis-impl[module]",
         "//tools/idea/java/openapi[module]",
