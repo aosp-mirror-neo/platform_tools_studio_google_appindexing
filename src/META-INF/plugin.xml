@@ -13,6 +13,7 @@
 
   <depends>org.jetbrains.android</depends>
   <depends>com.google.gct.login</depends>
+  <depends>com.google.urlassistant</depends>
 
   <extensions defaultExtensionNs="com.intellij">
     <fileEditorProvider implementation="com.google.appindexing.editor.AppIndexingFileEditorProvider"/>
@@ -21,6 +22,10 @@
   <extensions defaultExtensionNs="com.android.tools.idea.assistant">
     <actionHandler implementation="com.google.appindexing.actions.ShowAppIndexingDialogAction"/>
     <actionHandler implementation="com.google.appindexing.actions.InsertApiCodeAction"/>
+    <actionHandler implementation="com.google.urlassistant.actions.UrlMapperAction"/>
+    <actionHandler implementation="com.google.urlassistant.actions.DalGeneratorAction"/>
+    <actionHandler implementation="com.google.urlassistant.actions.InsertCodeDialogAction"/>
+    <actionHandler implementation="com.google.urlassistant.actions.OpenTestAppLinkPanelAction"/>
   </extensions>
 
 </idea-plugin>
