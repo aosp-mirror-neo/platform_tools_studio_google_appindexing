@@ -47,7 +47,6 @@ import org.jetbrains.android.facet.AndroidFacet;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import javax.swing.*;
 import java.io.File;
 import java.io.IOException;
 import java.util.Date;
@@ -323,15 +322,10 @@ public class FetchAsGoogleTask implements Runnable {
           done.up();
         }
         else {
-          // To ensure that the "Run Configuration" waits for the Gradle tasks to be executed, we use SwingUtilities.invokeAndWait. I tried
-          // using Application.invokeAndWait but it never worked. IDEA also uses SwingUtilities in this scenario (see CompileStepBeforeRun.)
-          SwingUtilities.invokeAndWait(new Runnable() {
-            @Override
-            public void run() {
-              gradleBuildInvoker.add(afterTask);
-              gradleBuildInvoker.assemble(new Module[]{myModule}, GradleBuildInvoker.TestCompileType.NONE);
-            }
-          });
+          ApplicationManager.getApplication().invokeAndWait(() -> {
+            gradleBuildInvoker.add(afterTask);
+            gradleBuildInvoker.assemble(new Module[]{myModule}, GradleBuildInvoker.TestCompileType.NONE);
+          }, ModalityState.NON_MODAL);
           done.waitFor();
         }
       }
