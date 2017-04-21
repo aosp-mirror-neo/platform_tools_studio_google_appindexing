@@ -21,12 +21,12 @@ import com.google.appindexing.util.AppIndexingBundle;
 import com.google.urlassistant.ActivityData;
 import com.google.urlassistant.util.ManifestUtils;
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent;
+import com.google.wireless.android.sdk.stats.AppLinksAssistantEvent;
 import com.intellij.ide.BrowserUtil;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.application.Result;
 import com.intellij.openapi.command.WriteCommandAction;
-import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.module.ModuleManager;
@@ -36,6 +36,7 @@ import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiDocumentManager;
 import com.intellij.psi.PsiFile;
+import com.intellij.ui.DoubleClickListener;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.ui.components.JBList;
 import com.intellij.ui.components.JBPanel;
@@ -52,6 +53,8 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 
+import static com.google.urlassistant.AppLinksAnalyticsProvider.trackEvent;
+
 /**
  * A dialog to select activity for code inserting.
  */
@@ -60,11 +63,11 @@ public class InsertApiCodeDialog extends DialogWrapper {
   private final Project myProject;
   private final FileEditorManager myFileEditorManager;
 
-  private final JTextPane myWarningMessage;
-  private final JBPanel myMessagePanel;
-  private JList myJList;
-  private JPanel myContentPanel;
 
+  private JList myJList;
+  private JPanel myContentPanel = new JBPanel(new BorderLayout(0, 0));
+  private final JTextPane myWarningMessage = new JTextPane();
+  private final JBPanel myMessagePanel = new JBPanel(new GridLayoutManager(1, 2));
 
   // This list contains all activities which support app links.
   private List<ActivityData> myActivities;
@@ -86,14 +89,6 @@ public class InsertApiCodeDialog extends DialogWrapper {
     myProject = project;
     myFileEditorManager = FileEditorManager.getInstance(myProject);
 
-    initializeActivityList();
-    JBScrollPane scrollPane = new JBScrollPane(myJList);
-
-    myContentPanel = new JBPanel(new BorderLayout(0, 0));
-    myContentPanel.setPreferredSize(new Dimension(400, 200));
-    myContentPanel.add(scrollPane, BorderLayout.CENTER);
-
-    myMessagePanel = new JBPanel(new GridLayoutManager(1, 2));
     myMessagePanel.setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
     GridConstraints constraints = new GridConstraints();
     constraints.setAnchor(GridConstraints.ANCHOR_WEST);
@@ -102,11 +97,18 @@ public class InsertApiCodeDialog extends DialogWrapper {
     myMessagePanel.add(iconLabel, constraints);
 
     constraints.setColumn(1);
-    myWarningMessage = new JTextPane();
     myWarningMessage.setAlignmentX(Component.LEFT_ALIGNMENT);
+    myWarningMessage.setBackground(myContentPanel.getBackground());
     myMessagePanel.add(myWarningMessage, constraints);
     myMessagePanel.setVisible(false);
+
+    myContentPanel.setPreferredSize(new Dimension(400, 200));
     myContentPanel.add(myMessagePanel, BorderLayout.SOUTH);
+
+
+    initializeActivityList();
+    JBScrollPane scrollPane = new JBScrollPane(myJList);
+    myContentPanel.add(scrollPane, BorderLayout.CENTER);
 
     getOKAction().putValue(Action.NAME, AppIndexingBundle.message("app.indexing.code.insert.dialog.ok.button"));
     setOKActionEnabled(false);
@@ -137,28 +139,24 @@ public class InsertApiCodeDialog extends DialogWrapper {
       return;
     }
     myJList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-    myJList.addMouseListener(new MouseAdapter() {
-      @Override
-      public void mouseClicked(MouseEvent evt) {
-        if (!(evt.getSource() instanceof JList)) {
-          return;
-        }
 
-        JList list = (JList)evt.getSource();
-        if (!SwingUtilities.isLeftMouseButton(evt) || evt.getClickCount() < 1) {
-          return;
-        }
-        int index = list.locationToIndex(evt.getPoint());
-        if (index == -1) {
-          return;
-        }
-        handleListMouseClickEvent(index);
-        Logger.getInstance(this.getClass()).warn("click");
-        if (evt.getClickCount() == 2 && myOKAction.isEnabled()) {
-          doOKAction();
-        }
+
+    myJList.addListSelectionListener(e -> {
+      if (!e.getValueIsAdjusting() && myJList.getSelectedValue() != null) {
+        handleListMouseClickEvent(myJList.getSelectedIndex());
       }
     });
+
+    new DoubleClickListener() {
+      @Override
+      protected boolean onDoubleClick(MouseEvent e) {
+        if (isOKActionEnabled()) {
+          doOKAction();
+          return true;
+        }
+        return false;
+      }
+    }.installOn(myJList);
   }
 
   private void handleListMouseClickEvent(int index) {
@@ -190,20 +188,24 @@ public class InsertApiCodeDialog extends DialogWrapper {
 
   @Override
   protected void doOKAction() {
-    new WriteCommandAction(myProject) {
-      @Override
-      protected void run(@NotNull final Result result) throws Throwable {
-        ApiCreator.InsertStatusCode statusCode = myCreator.insertAppIndexingApiCodeForActivity();
-        if (statusCode != ApiCreator.InsertStatusCode.SUCCESS) {
-          Messages.showErrorDialog(statusCode.getMessage(), AppIndexingBundle.message("app.indexing.code.insert.error.title"));
-          return;
+    try {
+      new WriteCommandAction(myProject) {
+        @Override
+        protected void run(@NotNull final Result result) throws Throwable {
+          ApiCreator.InsertStatusCode statusCode = myCreator.insertAppIndexingApiCodeForActivity();
+          if (statusCode != ApiCreator.InsertStatusCode.SUCCESS) {
+            Messages.showErrorDialog(statusCode.getMessage(), AppIndexingBundle.message("app.indexing.code.insert.error.title"));
+            return;
+          }
+          UsageTracker.getInstance().log(AndroidStudioEvent.newBuilder()
+                                           .setCategory(AndroidStudioEvent.EventCategory.APP_INDEXING)
+                                           .setKind(AndroidStudioEvent.EventKind.APP_INDEXING_API_CODE_CREATED));
         }
-        UsageTracker.getInstance().log(AndroidStudioEvent.newBuilder()
-                                         .setCategory(AndroidStudioEvent.EventCategory.APP_INDEXING)
-                                         .setKind(AndroidStudioEvent.EventKind.APP_INDEXING_API_CODE_CREATED));
-      }
-    }.execute();
-    super.doOKAction();
+      }.execute();
+    }
+    finally {
+      super.doOKAction();
+    }
   }
 
   @Nullable
