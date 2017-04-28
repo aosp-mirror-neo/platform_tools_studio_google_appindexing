@@ -53,8 +53,6 @@ import java.util.Date;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static com.google.wireless.android.sdk.stats.GradleSyncStats.Trigger.TRIGGER_USER_REQUEST;
-
 /**
  * A runnable task which execute a Fetch as Google request, including building apk, uploading and fetching result.
  */
@@ -293,8 +291,7 @@ public class FetchAsGoogleTask implements Runnable {
         // See: https://code.google.com/p/android/issues/detail?id=70718
         GradleSyncState syncState = GradleSyncState.getInstance(myProject);
         if (syncState.isSyncNeeded() != ThreeState.NO) {
-          GradleSyncInvoker.Request request = new GradleSyncInvoker.Request().setRunInBackground(false).setTrigger(
-            TRIGGER_USER_REQUEST);
+          GradleSyncInvoker.Request request = new GradleSyncInvoker.Request().setRunInBackground(false);
           GradleSyncInvoker.getInstance().requestProjectSync(myProject, request, new GradleSyncListener.Adapter() {
             @Override
             public void syncFailed(@NotNull Project project, @NotNull String errorMessage) {
