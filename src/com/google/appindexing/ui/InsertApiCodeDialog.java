@@ -19,9 +19,9 @@ import com.android.tools.analytics.UsageTracker;
 import com.google.appindexing.api.ApiCreator;
 import com.google.appindexing.util.AppIndexingBundle;
 import com.google.urlassistant.ActivityData;
+import com.google.urlassistant.UrlAssistIcons;
 import com.google.urlassistant.util.ManifestUtils;
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent;
-import com.google.wireless.android.sdk.stats.AppLinksAssistantEvent;
 import com.intellij.ide.BrowserUtil;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ModalityState;
@@ -43,17 +43,13 @@ import com.intellij.ui.components.JBPanel;
 import com.intellij.ui.components.JBScrollPane;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
-import icons.UrlAssistIcons;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
-
-import static com.google.urlassistant.AppLinksAnalyticsProvider.trackEvent;
 
 /**
  * A dialog to select activity for code inserting.
