@@ -22,6 +22,7 @@ import com.android.builder.model.AndroidArtifact;
 import com.android.builder.model.AndroidArtifactOutput;
 import com.android.tools.idea.gradle.project.build.invoker.GradleBuildInvoker;
 import com.android.tools.idea.gradle.project.build.invoker.GradleInvocationResult;
+import com.android.tools.idea.gradle.project.build.invoker.TestCompileType;
 import com.android.tools.idea.gradle.project.model.AndroidModuleModel;
 import com.android.tools.idea.gradle.project.sync.GradleSyncInvoker;
 import com.android.tools.idea.gradle.project.sync.GradleSyncListener;
@@ -327,7 +328,7 @@ public class FetchAsGoogleTask implements Runnable {
         else {
           ApplicationManager.getApplication().invokeAndWait(() -> {
             gradleBuildInvoker.add(afterTask);
-            gradleBuildInvoker.assemble(new Module[]{myModule}, GradleBuildInvoker.TestCompileType.NONE);
+            gradleBuildInvoker.assemble(new Module[]{myModule}, TestCompileType.NONE);
           }, ModalityState.NON_MODAL);
           done.waitFor();
         }
