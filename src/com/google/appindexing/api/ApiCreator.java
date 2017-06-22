@@ -24,9 +24,7 @@ import com.android.tools.idea.gradle.dsl.model.dependencies.CommonConfigurationN
 import com.android.tools.idea.gradle.dsl.model.dependencies.DependenciesModel;
 import com.google.appindexing.util.AppIndexingBundle;
 import com.google.appindexing.util.DeepLinkUtils;
-import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
-import com.google.common.collect.Sets;
+import com.google.common.collect.ImmutableList;
 import com.google.urlassistant.util.InsertCodeUtils;
 import com.google.urlassistant.util.ManifestUtils;
 import com.google.urlassistant.util.StatementFilter;
@@ -47,9 +45,7 @@ import com.siyeh.ig.psiutils.ImportUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 import static com.android.tools.idea.gradle.dsl.model.values.GradleValue.getValues;
 
@@ -58,8 +54,6 @@ import static com.android.tools.idea.gradle.dsl.model.values.GradleValue.getValu
  * the API code in their projects.
  */
 public final class ApiCreator {
-
-
   static private final String METHOD_GET_ACTION = "getIndexApiAction";
 
   static private final String CLASS_ACTION = "Action";
@@ -74,9 +68,6 @@ public final class ApiCreator {
 
   static private final String CLASS_FIREBASE_APP_INDEX_FULL = "com.google.firebase.appindexing.FirebaseAppIndex";
   static private final String CLASS_INDEXABLE_FULL = "com.google.firebase.appindexing.Indexable";
-
-  static private final List<String> SIGNATURE_ON_START = Lists.newArrayList();
-  static private final List<String> SIGNATURE_ON_STOP = Lists.newArrayList();
 
   static private final String ON_START_FORMAT = "@Override\n" +
                                                 "public void onStart(){\n" +
@@ -114,9 +105,9 @@ public final class ApiCreator {
   static private final String FIREBASE_APP_INDEX_UPDATE = "FirebaseAppIndex.getInstance().update";
   static private final String FIREBASE_USER_ACTION_END = "FirebaseUserActions.getInstance().end";
 
-  static private final List<String> COMMENT_IN_JAVA = Lists
-    .newArrayList("// ATTENTION: This was auto-generated to implement the App Indexing API.",
-                  "// See https://g.co/AppIndexing/AndroidStudio for more information.");
+  static private final List<String> COMMENT_IN_JAVA = ImmutableList.of(
+      "// ATTENTION: This was auto-generated to implement the App Indexing API.",
+      "// See https://g.co/AppIndexing/AndroidStudio for more information.");
 
   // Dependencies list of App Indexing API.
   // It should be compatible with https://firebase.google.com/docs/app-indexing/android/app
@@ -139,11 +130,11 @@ public final class ApiCreator {
   private String myDeepLink = null;
 
   /* The App Indexing API statements in onStart / onStop method */
-  private List<PsiStatement> myIndexUpdateStatements = Lists.newArrayList();
-  private List<PsiStatement> myStartStatements = Lists.newArrayList();
-  private List<PsiStatement> myEndStatements = Lists.newArrayList();
+  private List<PsiStatement> myIndexUpdateStatements = new ArrayList<>();
+  private List<PsiStatement> myStartStatements = new ArrayList<>();
+  private List<PsiStatement> myEndStatements = new ArrayList<>();
 
-  private static Map<String, String> myImportClasses = Maps.newHashMap();
+  private static Map<String, String> myImportClasses = new HashMap<>();
 
   public ApiCreator(@NotNull Project project, @NotNull PsiFile file, @NotNull PsiClass activityClass) {
     myProject = project;
@@ -151,8 +142,8 @@ public final class ApiCreator {
     myModule = ModuleUtilCore.findModuleForFile(myFile.getVirtualFile(), myProject);
     myActivity = activityClass;
 
-    myOnStart = InsertCodeUtils.getMethodBodyByName("onStart", SIGNATURE_ON_START, myActivity);
-    myOnStop = InsertCodeUtils.getMethodBodyByName("onStop", SIGNATURE_ON_STOP, myActivity);
+    myOnStart = InsertCodeUtils.getMethodBodyByName("onStart", Collections.emptyList(), myActivity);
+    myOnStop = InsertCodeUtils.getMethodBodyByName("onStop", Collections.emptyList(), myActivity);
     if (myOnStart != null) {
       myIndexUpdateStatements = StatementFilter.filterCodeBlock(FIREBASE_APP_INDEX_UPDATE, myOnStart);
       myStartStatements = StatementFilter.filterCodeBlock(FIREBASE_USER_ACTION_START, myOnStart);
@@ -229,7 +220,6 @@ public final class ApiCreator {
     }
   }
 
-
   /**
    * Insert the AppIndexing API code for the activity.
    *
@@ -286,7 +276,7 @@ public final class ApiCreator {
   @NotNull
   private String getUnusedMethodName(@NotNull String methodName) {
     PsiMethod[] psiMethods = myActivity.getMethods();
-    Set<String> usedMethodNames = Sets.newHashSet();
+    Set<String> usedMethodNames = new HashSet<>();
     for (PsiMethod p : psiMethods) {
       usedMethodNames.add(p.getName());
     }
