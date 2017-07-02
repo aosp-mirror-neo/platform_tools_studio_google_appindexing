@@ -129,7 +129,7 @@ public class InsertApiCodeDialog extends DialogWrapper {
     };
     
     myJList = new JBList(model);
-    if (myActivities.size() == 0) {
+    if (myActivities.isEmpty()) {
       myWarningMessage.setText(AppIndexingBundle.message("app.indexing.code.insert.error.deep_link_missing"));
       myMessagePanel.setVisible(true);
       return;
