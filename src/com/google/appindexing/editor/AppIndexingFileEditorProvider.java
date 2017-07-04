@@ -28,10 +28,7 @@ import org.jetbrains.annotations.NotNull;
 public class AppIndexingFileEditorProvider implements FileEditorProvider {
   @Override
   public boolean accept(Project project, VirtualFile virtualFile) {
-    if (virtualFile instanceof AppIndexingVirtualFile) {
-      return true;
-    }
-    return false;
+    return (virtualFile instanceof AppIndexingVirtualFile);
   }
 
   @NotNull

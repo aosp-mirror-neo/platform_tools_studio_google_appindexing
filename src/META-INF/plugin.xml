@@ -22,6 +22,8 @@
   <extensions defaultExtensionNs="com.android.tools.idea.assistant">
     <actionHandler implementation="com.google.appindexing.actions.ShowAppIndexingDialogAction"/>
     <actionHandler implementation="com.google.appindexing.actions.InsertApiCodeAction"/>
+    <actionHandler implementation="com.google.appindexing.actions.CheckUserActionErrorAction"/>
+    <actionHandler implementation="com.google.appindexing.actions.CheckPersonalContentIndexingErrorAction"/>
     <actionHandler implementation="com.google.urlassistant.actions.UrlMapperAction"/>
     <actionHandler implementation="com.google.urlassistant.actions.DalGeneratorAction"/>
     <actionHandler implementation="com.google.urlassistant.actions.InsertCodeDialogAction"/>

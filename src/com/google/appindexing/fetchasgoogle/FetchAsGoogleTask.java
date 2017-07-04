@@ -15,7 +15,6 @@
  */
 package com.google.appindexing.fetchasgoogle;
 
-import com.android.SdkConstants;
 import com.android.annotations.VisibleForTesting;
 import com.android.build.OutputFile;
 import com.android.builder.model.AndroidArtifact;
@@ -27,12 +26,12 @@ import com.android.tools.idea.gradle.project.model.AndroidModuleModel;
 import com.android.tools.idea.gradle.project.sync.GradleSyncInvoker;
 import com.android.tools.idea.gradle.project.sync.GradleSyncListener;
 import com.android.tools.idea.gradle.project.sync.GradleSyncState;
+import com.android.tools.idea.model.AndroidModel;
 import com.google.api.services.fetchasgoogle_pa.model.ApkHolder;
 import com.google.api.services.fetchasgoogle_pa.model.FetchResponse;
 import com.google.appindexing.editor.AppIndexingVirtualFile;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleClient.FetchAsGoogleException;
 import com.google.appindexing.util.AppIndexingBundle;
-import com.google.urlassistant.util.ManifestUtils;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.diagnostic.Logger;
@@ -40,8 +39,6 @@ import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.text.StringUtil;
-import com.intellij.psi.xml.XmlFile;
-import com.intellij.psi.xml.XmlTag;
 import com.intellij.util.ThreeState;
 import com.intellij.util.concurrency.Semaphore;
 import org.jetbrains.android.facet.AndroidFacet;
@@ -60,9 +57,9 @@ import static com.google.wireless.android.sdk.stats.GradleSyncStats.Trigger.TRIG
  * A runnable task which execute a Fetch as Google request, including building apk, uploading and fetching result.
  */
 public class FetchAsGoogleTask implements Runnable {
-
   private static final Logger logger = Logger.getInstance(FetchAsGoogleTask.class);
   private final boolean myBuildApkToRun;
+  private final RequestType myRequestType;
 
   private Status myStatus = Status.NOT_STARTED;
   private ErrorCode myErrorCode;
@@ -86,6 +83,11 @@ public class FetchAsGoogleTask implements Runnable {
     return myPackageId;
   }
 
+  @NotNull
+  public RequestType getRequestType() {
+    return myRequestType;
+  }
+
   public enum Status {
     NOT_STARTED,
     BUILDING_APK, // Building the apk
@@ -107,7 +109,16 @@ public class FetchAsGoogleTask implements Runnable {
     UNKNOWN_APP_URI,
     APK_NOT_FOUND,
     BLACKLISTED_URL,
-    URL_INDEX_ERROR;
+    URL_INDEX_ERROR,
+    EMPTY_PACKAGE_ID,
+
+    // Error codes for checking app indexing errors
+    USER_ACTION_LOGGING_ERROR,
+    PERSONAL_CONTENT_INDEXING_ERROR,
+    BACKEND_ERROR,
+    RESOURCE_EXHAUSTED,
+    NOT_FOUND,
+    OK;
 
     private final String message;
 
@@ -115,22 +126,35 @@ public class FetchAsGoogleTask implements Runnable {
       this.message = AppIndexingBundle.message("app.indexing.fetch.as.google.test.error." + name());
     }
 
+
+    public String getName() {
+      return super.name();
+    }
+
     public String getMessage() {
       return message;
     }
   }
 
+  public enum RequestType {
+    UNKNOWN_PREVIEW_FEATURE,
+    APP_INDEXING,
+    INSTANT_APP,
+    USER_ACTION_LOGGING_DEBUGGING,
+    PERSONAL_CONTENT_INDEXING_DEBUGGING;
+  }
+
   static public FetchAsGoogleTask createFetchAsGoogleTask(
-    @NotNull Project project, @NotNull Module module, @NotNull String deepLink, boolean buildApk)
+    @NotNull Project project, @NotNull Module module, @NotNull String deepLink, boolean buildApk, @NotNull RequestType type)
     throws FetchAsGoogleException {
     return new FetchAsGoogleTask(
-      project, deepLink, FetchAsGoogleClient.createInstance(), UploadedApkManager.INSTANCE, new Helper(project, module), buildApk);
+      project, deepLink, FetchAsGoogleClient.createInstance(), UploadedApkManager.INSTANCE, new Helper(project, module), buildApk, type);
   }
 
   @VisibleForTesting
   FetchAsGoogleTask(@NotNull Project project, @NotNull String deepLink,
                     @NotNull FetchAsGoogleClient fetchAsGoogleClient, @NotNull UploadedApkManager uploadedApkManager,
-                    @NotNull Helper helper, boolean buildApk) {
+                    @NotNull Helper helper, boolean buildApk, @NotNull RequestType type) {
     myProject = project;
     myDeepLink = deepLink;
     myCreatedTime = new Date();
@@ -138,11 +162,17 @@ public class FetchAsGoogleTask implements Runnable {
     myUploadedApkManager = uploadedApkManager;
     myHelper = helper;
     myBuildApkToRun = buildApk;
+    myRequestType = type;
   }
 
   @NotNull
   public Status getStatus() {
     return myStatus;
+  }
+
+  @NotNull
+  public Module getModule() {
+    return myHelper.myModule;
   }
 
   /**
@@ -158,6 +188,7 @@ public class FetchAsGoogleTask implements Runnable {
     return myCreatedTime;
   }
 
+  @Nullable
   public FetchResponse getFetchResponse() {
     return myFetchResponse;
   }
@@ -175,12 +206,7 @@ public class FetchAsGoogleTask implements Runnable {
       myErrorCode = errorCode;
     }
     Logger.getInstance(FetchAsGoogleTask.class).warn(newStatus.toString());
-    ApplicationManager.getApplication().invokeAndWait(new Runnable() {
-      @Override
-      public void run() {
-        myVirtualFile.fireContentChange();
-      }
-    }, ModalityState.any());
+    ApplicationManager.getApplication().invokeAndWait(() -> myVirtualFile.fireContentChange(), ModalityState.any());
   }
 
   @Override
@@ -194,6 +220,20 @@ public class FetchAsGoogleTask implements Runnable {
       }
     }, ModalityState.any());
     try {
+      if (RequestType.PERSONAL_CONTENT_INDEXING_DEBUGGING == myRequestType ||
+          RequestType.USER_ACTION_LOGGING_DEBUGGING == myRequestType) {
+        changeStatus(Status.FETCHING_RESULT);
+        myPackageId = myHelper.getPackageId();
+        if(myPackageId != null) {
+          myFetchResponse = myFetchAsGoogleClient.getAppIndexingErrorStats(myPackageId, myRequestType);
+          changeStatus(Status.SUCCESS, ErrorCode.valueOf(myFetchResponse.getStatus()));
+        } else {
+          changeStatus(Status.FAIL, ErrorCode.EMPTY_PACKAGE_ID);
+        }
+        return;
+      }
+
+      // For app indexing preview
       if (myBuildApkToRun) {
         changeStatus(Status.BUILDING_APK);
         if (!myHelper.buildApk()) {
@@ -208,14 +248,15 @@ public class FetchAsGoogleTask implements Runnable {
         changeStatus(Status.FETCHING_RESULT);
         myPackageId = myApkHolder.getApk().getPackageId();
         myFetchResponse =
-          myFetchAsGoogleClient.fetchAsGoogle(myDeepLink, myPackageId, myApkHolder.getApk().getApkId());
+          myFetchAsGoogleClient
+            .fetchAsGoogle(myDeepLink, myPackageId, myApkHolder.getApk().getApkId(), RequestType.APP_INDEXING);
       }
       else {
         // Will use apk from Play Store for test.
         changeStatus(Status.FETCHING_RESULT);
         myPackageId = myHelper.getPackageId();
         if (StringUtil.isNotEmpty(myPackageId)) {
-          myFetchResponse = myFetchAsGoogleClient.fetchAsGoogle(myDeepLink, myPackageId, null);
+          myFetchResponse = myFetchAsGoogleClient.fetchAsGoogle(myDeepLink, myPackageId, null, RequestType.APP_INDEXING);
           Logger.getInstance(FetchAsGoogleTask.class).warn(myFetchResponse.getStatus());
         }
         else {
@@ -223,6 +264,7 @@ public class FetchAsGoogleTask implements Runnable {
           return;
         }
       }
+
       changeStatus(Status.SUCCESS);
     }
     catch (FetchAsGoogleException e) {
@@ -359,15 +401,12 @@ public class FetchAsGoogleTask implements Runnable {
     @Nullable
     public String getPackageId() {
       final AtomicReference<String> packageId = new AtomicReference<String>();
-      ApplicationManager.getApplication().invokeAndWait(new Runnable() {
-        @Override
-        public void run() {
-          XmlFile manifestFile = ManifestUtils.getAndroidManifestPsi(myModule);
-          if (manifestFile != null) {
-            XmlTag rootTag = manifestFile.getRootTag();
-            if (rootTag != null) {
-              packageId.set(rootTag.getAttributeValue(SdkConstants.ATTR_PACKAGE));
-            }
+      ApplicationManager.getApplication().invokeAndWait(() -> {
+        AndroidFacet androidFacet = AndroidFacet.getInstance(myModule);
+        if (androidFacet != null) {
+          AndroidModel androidModel = androidFacet.getAndroidModel();
+          if (androidModel != null) {
+            packageId.set(androidModel.getApplicationId());
           }
         }
       }, ModalityState.any());

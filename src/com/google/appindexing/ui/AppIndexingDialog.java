@@ -20,9 +20,9 @@ import com.android.tools.analytics.UsageTracker;
 import com.google.api.client.util.Lists;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleClient;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleTask;
+import com.google.appindexing.util.AppIndexingBundle;
 import com.google.appindexing.util.DeepLinkUtils;
 import com.google.gct.login.GoogleLogin;
-import com.google.gct.login.IGoogleLoginCompletedCallback;
 import com.google.urlassistant.util.ManifestUtils;
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent;
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent.EventCategory;
@@ -49,9 +49,6 @@ import org.jetbrains.annotations.NotNull;
 import javax.swing.*;
 import javax.swing.plaf.basic.BasicComboBoxEditor;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -59,15 +56,14 @@ import java.util.List;
  */
 public class AppIndexingDialog extends DialogWrapper {
   private static final String DIALOG_TITLE = "Firebase App Indexing Test";
-
-  private static final String MODULE_NOT_SPECIFIED_WARNING = "Module not provided";
-  private static final String DEEP_LINK_NOT_SPECIFIED_WARNING = "URL not provided";
-  private static final String NO_LOGIN_WARNING = "Sign in with your Google account to test App Indexing";
   private static final String HELP_URL = "https://firebase.google.com/docs/app-indexing/android/test";
-  private static final Logger getLog() { return Logger.getInstance(FetchAsGoogleTask.class); }
+
+  private static Logger getLog() {
+    return Logger.getInstance(FetchAsGoogleTask.class);
+  }
 
   private JPanel myPanel;
-  private JComboBox myModulesComboBox;
+  private JComboBox<Module> myModulesComboBox;
   private JLabel myWarningLabel;
   private JButton myLoginButton;
   private TextFieldWithHistory myDeepLinkInputField;
@@ -76,13 +72,8 @@ public class AppIndexingDialog extends DialogWrapper {
   private JRadioButton myBuildApkRadioButton;
   private JRadioButton myUseApkInPlayRadioButton;
 
-  private final SortedComboBoxModel<Module> myModules = new SortedComboBoxModel<Module>(
-    new Comparator<Module>() {
-      @Override
-      public int compare(final Module module, final Module module1) {
-        return module.getName().compareToIgnoreCase(module1.getName());
-      }
-    });
+  private final SortedComboBoxModel<Module> myModules = new SortedComboBoxModel<>(
+    (module, module1) -> module.getName().compareToIgnoreCase(module1.getName()));
 
   private Project myProject;
 
@@ -115,12 +106,7 @@ public class AppIndexingDialog extends DialogWrapper {
         }
       }
     });
-    myModulesComboBox.addActionListener(new ActionListener() {
-      @Override
-      public void actionPerformed(ActionEvent e) {
-        myDeepLinkInputField.setHistory(getDeepLinks());
-      }
-    });
+    myModulesComboBox.addActionListener(e -> myDeepLinkInputField.setHistory(getDeepLinks()));
 
     myDeepLinkInputField.setEditor(new MyComboBoxEditor());
     myDeepLinkInputField.setHistorySize(-1);
@@ -129,17 +115,7 @@ public class AppIndexingDialog extends DialogWrapper {
     myLoginButton.addActionListener(e -> {
       try {
         myLoginButton.setEnabled(false);
-        GoogleLogin.promptToLogIn(null, new IGoogleLoginCompletedCallback() {
-          @Override
-          public void onLoginCompleted() {
-            ApplicationManager.getApplication().invokeLater(new Runnable() {
-              @Override
-              public void run() {
-                verifyInput();
-              }
-            }, ModalityState.any());
-          }
-        });
+        GoogleLogin.promptToLogIn(null, () -> ApplicationManager.getApplication().invokeLater(this::verifyInput, ModalityState.any()));
       }
       catch (Exception ex) {
         getLog().warn("Login fail", ex);
@@ -156,7 +132,7 @@ public class AppIndexingDialog extends DialogWrapper {
     doValidate();
   }
 
-  private static boolean isModuleAccepted(@NotNull Module module) {
+  static boolean isModuleAccepted(@NotNull Module module) {
     AndroidFacet facet = AndroidFacet.getInstance(module);
     return facet != null && facet.isAppProject();
   }
@@ -183,7 +159,7 @@ public class AppIndexingDialog extends DialogWrapper {
       try {
         FetchAsGoogleTask task =
           FetchAsGoogleTask.createFetchAsGoogleTask(myProject, myModules.getSelectedItem(), myDeepLinkInputField.getText(),
-                                                    myBuildApkRadioButton.isSelected());
+                                                    myBuildApkRadioButton.isSelected(), FetchAsGoogleTask.RequestType.APP_INDEXING);
         UsageTracker.getInstance().log(AndroidStudioEvent.newBuilder()
                                          .setCategory(EventCategory.APP_INDEXING)
                                          .setKind(EventKind.APP_INDEXING_START_FEAG_TASK));
@@ -213,17 +189,17 @@ public class AppIndexingDialog extends DialogWrapper {
     myLoginButton.setVisible(false);
     myWarningPanel.setVisible(false);
     if (myModules.getSelectedItem() == null) {
-      myWarningLabel.setText(MODULE_NOT_SPECIFIED_WARNING);
+      myWarningLabel.setText(AppIndexingBundle.message("app.indexing.module.not.provided.warning.message"));
       myWarningPanel.setVisible(true);
       return false;
     }
     if (myDeepLinkInputField.getText().isEmpty()) {
-      myWarningLabel.setText(DEEP_LINK_NOT_SPECIFIED_WARNING);
+      myWarningLabel.setText(AppIndexingBundle.message("app.indexing.url.not.provided"));
       myWarningPanel.setVisible(true);
       return false;
     }
     if (!GoogleLogin.getInstance().isLoggedIn()) {
-      myWarningLabel.setText(NO_LOGIN_WARNING);
+      myWarningLabel.setText(AppIndexingBundle.message("app.indexing.login.warning.message"));
       myLoginButton.setVisible(true);
       myLoginButton.setEnabled(true);
       myWarningPanel.setVisible(true);

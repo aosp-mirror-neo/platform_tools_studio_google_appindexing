@@ -27,10 +27,9 @@ import com.intellij.testFramework.LightVirtualFile;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import javax.swing.Icon;
+import javax.swing.*;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.List;
 
 /**
@@ -67,6 +66,7 @@ public class AppIndexingVirtualFile extends LightVirtualFile {
 
   /**
    * Adds a callback which will be called when the content of the file change.
+   *
    * @param runnable
    */
   public void addContentChangeCallback(@NotNull Runnable runnable) {
@@ -105,7 +105,8 @@ public class AppIndexingVirtualFile extends LightVirtualFile {
   private static class AppIndexingFileType extends FakeFileType {
     public static final AppIndexingFileType INSTANCE = new AppIndexingFileType();
 
-    private AppIndexingFileType() {}
+    private AppIndexingFileType() {
+    }
 
     @Override
     public boolean isMyFileType(@NotNull final VirtualFile file) {
