@@ -15,8 +15,8 @@
  */
 package com.google.appindexing.ui;
 
+import com.android.tools.adtui.util.FormScalingUtil;
 import com.android.tools.analytics.UsageTracker;
-import com.android.tools.swing.util.FormScalingUtil;
 import com.google.api.client.util.Lists;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleClient;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleTask;

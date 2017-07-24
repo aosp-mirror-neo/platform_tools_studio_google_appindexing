@@ -36,5 +36,6 @@ iml_module(
         "//tools/analytics-library/tracker:analytics-tracker[module]",
         "//tools/adt/idea/android-plugin[module]",
         "//tools/vendor/google/url-assistant[module]",
+        "//tools/adt/idea/adt-ui[module]",
     ],
 )
