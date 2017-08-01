@@ -3,6 +3,8 @@ load("//tools/base/bazel:bazel.bzl", "iml_module")
 iml_module(
     name = "google-appindexing",
     srcs = ["src"],
+    bundle_data = ["//tools/studio/google/appindexing/lib:licenses"],
+    iml_files = ["google-appindexing.iml"],
     resources = ["resources"],
     tags = ["managed"],
     test_srcs = ["testSrc"],
