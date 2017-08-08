@@ -19,6 +19,7 @@ import com.intellij.icons.AllIcons;
 import com.intellij.ide.BrowserUtil;
 import com.intellij.ui.HyperlinkAdapter;
 import com.intellij.ui.components.JBLabel;
+import com.intellij.util.ui.AsyncProcessIcon;
 import org.jetbrains.annotations.NotNull;
 
 import javax.swing.*;
@@ -40,6 +41,7 @@ class CollapsablePanel {
   private JButton myButton;
   private JPanel rootPanel;
   private JTextPane myActionErrorMessagePane;
+  private com.intellij.util.ui.AsyncProcessIcon myProcessIcon;
 
   public CollapsablePanel(@NotNull Icon icon, @NotNull String titleMessage, @NotNull String detailMessage) {
     myOverallStatusIcon.setIcon(icon);
@@ -59,6 +61,22 @@ class CollapsablePanel {
         }
       }
     });
+  }
+
+  private void createUIComponents() {
+    myProcessIcon = new AsyncProcessIcon("Open Developer Tool");
+  }
+
+  public void startLoading() {
+    myButton.setEnabled(false);
+    myProcessIcon.setVisible(true);
+    myActionErrorMessagePane.setVisible(false);
+  }
+
+  public void stopLoading() {
+    myButton.setEnabled(true);
+    myProcessIcon.setVisible(false);
+    myActionErrorMessagePane.setVisible(true);
   }
 
   private class CollapsingPanelClickListener extends MouseAdapter {

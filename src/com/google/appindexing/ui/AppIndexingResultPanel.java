@@ -17,22 +17,33 @@ package com.google.appindexing.ui;
 
 import com.android.ddmlib.AndroidDebugBridge;
 import com.android.ddmlib.IDevice;
+import com.android.tools.idea.ddms.EdtExecutor;
+import com.android.tools.idea.ddms.adb.AdbService;
+import com.android.tools.idea.explorer.FutureCallbackExecutor;
 import com.android.tools.idea.run.*;
 import com.android.tools.idea.run.tasks.ShellCommandLauncher;
 import com.android.tools.idea.run.util.ProcessHandlerLaunchStatus;
 import com.google.api.services.fetchasgoogle_pa.model.AppIndexingStats;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleTask;
 import com.google.appindexing.util.AppIndexingBundle;
+import com.google.common.util.concurrent.FutureCallback;
+import com.google.common.util.concurrent.Futures;
+import com.google.common.util.concurrent.ListenableFuture;
 import com.intellij.icons.AllIcons;
+import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.ui.HyperlinkLabel;
 import com.intellij.ui.components.JBLabel;
 import org.jetbrains.android.facet.AndroidFacet;
+import org.jetbrains.android.sdk.AndroidSdkUtils;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
 import java.awt.*;
+import java.io.File;
 import java.util.Collection;
 import java.util.List;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -47,14 +58,16 @@ public class AppIndexingResultPanel extends JPanel {
   private JBLabel myPackageLabel;
   private JBLabel myUrlTitle;
   private JPanel myDetailPanel;
+  private FetchAsGoogleTask myTask;
 
   private AppIndexingResultPanel(@NotNull FetchAsGoogleTask task, @NotNull String deepLink) {
     super(new BorderLayout());
+    myTask = task;
     initializeTitle(task, deepLink);
     myPackageLabel.setText(task.getPackageId());
     myRootPanel.setFocusTraversalPolicy(new LayoutFocusTraversalPolicy());
     add(myRootPanel);
-    fillPanelContent(task);
+    fillPanelContent();
   }
 
   @NotNull
@@ -76,13 +89,13 @@ public class AppIndexingResultPanel extends JPanel {
     }
   }
 
-  private void fillPanelContent(@NotNull FetchAsGoogleTask task) {
-    FetchAsGoogleTask.ErrorCode errorCode = task.getErrorCode();
-    switch (task.getRequestType()) {
+  private void fillPanelContent() {
+    FetchAsGoogleTask.ErrorCode errorCode = myTask.getErrorCode();
+    switch (myTask.getRequestType()) {
       case APP_INDEXING:
         if (errorCode == null) {
           addCollapsablePanel(AllIcons.RunConfigurations.TestPassed, AppIndexingBundle.message("app.indexing.fetch.as.google.test.success"),
-                              "Please see <a href=\"" + task.getFetchResponse().getUrl() + "\">" +
+                              "Please see <a href=\"" + myTask.getFetchResponse().getUrl() + "\">" +
                               AppIndexingBundle.message("app.indexing.fetch.as.google.test.result.text") + "</a>");
           return;
         }
@@ -98,7 +111,7 @@ public class AppIndexingResultPanel extends JPanel {
         if (errorCode == null ||
             errorCode.equals(FetchAsGoogleTask.ErrorCode.NOT_FOUND) ||
             errorCode.equals(FetchAsGoogleTask.ErrorCode.OK)) {
-          handleAppIndexingStats(task);
+          handleAppIndexingStats();
         }
         else {
           switch (errorCode) {
@@ -116,8 +129,18 @@ public class AppIndexingResultPanel extends JPanel {
     }
   }
 
-  private void handleAppIndexingStats(@NotNull FetchAsGoogleTask task) {
-    List<AppIndexingStats> stats = task.getFetchResponse().getStats();
+  private void handleAppIndexingStats() {
+    if (myTask.getFetchResponse() == null) {
+      FetchAsGoogleTask.ErrorCode errorCode = FetchAsGoogleTask.ErrorCode.BACKEND_ERROR;
+      addCollapsablePanel(AllIcons.RunConfigurations.TestError, errorCode.name(), errorCode.getMessage());
+      return;
+    }
+    if (StringUtil.isEmpty(myTask.getFetchResponse().getAppVersion())) {
+      FetchAsGoogleTask.ErrorCode errorCode = FetchAsGoogleTask.ErrorCode.APK_NOT_FOUND;
+      addCollapsablePanel(AllIcons.RunConfigurations.TestError, errorCode.name(), errorCode.getMessage());
+      return;
+    }
+    List<AppIndexingStats> stats = myTask.getFetchResponse().getStats();
     if (stats == null || stats.isEmpty()) {
       addCollapsablePanel(AllIcons.RunConfigurations.TestPassed, AppIndexingBundle.message("app.indexing.fetch.as.google.test.success"),
                           AppIndexingBundle.message("app.indexing.fetch.as.google.test.success.detail.message"));
@@ -127,14 +150,7 @@ public class AppIndexingResultPanel extends JPanel {
       long value = stat.getValue();
       switch (stat.getName()) {
         case "DAILY_UNRESOLVED_URI":
-          CollapsablePanel collapsablePanel =
-            addCollapsablePanel(AllIcons.RunConfigurations.TestError,
-                                AppIndexingBundle.message("app.indexing.fetch.as.google.test.error.unresolved.uri", value),
-                                AppIndexingBundle.message("app.indexing.fetch.as.google.test.error.unresolved.uri.detail.message"));
-          collapsablePanel.getButton().setVisible(true);
-          collapsablePanel.getButton().setText(AppIndexingBundle.message("app.indexing.button.open.developer.tool"));
-          collapsablePanel.getButton().addActionListener(e -> collapsablePanel.setActionErrorMessage(
-            openDebuggingTool(task) ? "" : AppIndexingBundle.message("app.indexing.open.developer.tool.fail.message")));
+          handleUnresolvedUri(value);
           break;
         case "DAILY_UPDATE_CALL":
           addCollapsablePanel(AllIcons.RunConfigurations.TestError,
@@ -160,6 +176,17 @@ public class AppIndexingResultPanel extends JPanel {
     }
   }
 
+  private void handleUnresolvedUri(long value) {
+    CollapsablePanel collapsablePanel =
+      addCollapsablePanel(AllIcons.RunConfigurations.TestError,
+                          AppIndexingBundle.message("app.indexing.fetch.as.google.test.error.unresolved.uri", value),
+                          AppIndexingBundle.message("app.indexing.fetch.as.google.test.error.unresolved.uri.detail.message"));
+    JButton button = collapsablePanel.getButton();
+    button.setVisible(true);
+    button.setText(AppIndexingBundle.message("app.indexing.button.open.developer.tool"));
+    button.addActionListener(e -> initializeAdbAndOpenDebuggingTool(collapsablePanel));
+  }
+
   @NotNull
   private CollapsablePanel addCollapsablePanel(@NotNull Icon icon, @NotNull String titleMessage, @NotNull String detailMessage) {
     CollapsablePanel collapsablePanel = new CollapsablePanel(icon, titleMessage, detailMessage);
@@ -167,22 +194,73 @@ public class AppIndexingResultPanel extends JPanel {
     return collapsablePanel;
   }
 
-  private static boolean openDebuggingTool(@NotNull FetchAsGoogleTask task) {
-    AndroidFacet facet = AndroidFacet.getInstance(task.getModule());
-    if (facet == null || task.getPackageId() == null) {
-      return false;
+  private void initializeAdbAndOpenDebuggingTool(@NotNull CollapsablePanel collapsablePanel) {
+    collapsablePanel.startLoading();
+    AndroidFacet facet = AndroidFacet.getInstance(myTask.getModule());
+    if (facet == null || myTask.getPackageId() == null) {
+      setOpenDeveloperToolResult(false, collapsablePanel);
+      return;
     }
-    AndroidDebugBridge.createBridge();
+
+    File adb = AndroidSdkUtils.getAdb(myTask.getProject());
+    if (adb == null) {
+      setOpenDeveloperToolResult(false, collapsablePanel);
+      return;
+    }
+    ListenableFuture<AndroidDebugBridge> debugBridge = AdbService.getInstance().getDebugBridge(adb);
+    Futures.addCallback(debugBridge, new FutureCallback<AndroidDebugBridge>() {
+      @Override
+      public void onSuccess(AndroidDebugBridge result) {
+        launchDebuggingTool(facet, collapsablePanel);
+      }
+
+      @Override
+      public void onFailure(@NotNull Throwable t) {
+        setOpenDeveloperToolResult(false, collapsablePanel);
+      }
+    }, EdtExecutor.INSTANCE);
+  }
+
+  private void launchDebuggingTool(@NotNull AndroidFacet facet, @NotNull CollapsablePanel collapsablePanel) {
     Collection<IDevice> collection =
       DeviceSelectionUtils.chooseRunningDevice(facet, new TargetDeviceFilter.UsbDeviceFilter(), DeviceCount.SINGLE);
-    if (collection == null || collection.isEmpty()) {
-      return false;
+    if (collection == null) {
+      // null means the user cancelled while selecting device, so we don't need to show any error message.
+      setOpenDeveloperToolResult(true, collapsablePanel);
+      return;
+    }
+    if (collection.isEmpty()) {
+      setOpenDeveloperToolResult(false, collapsablePanel);
+      return;
     }
     IDevice device = collection.iterator().next();
-    AndroidProcessHandler androidProcessHandler = new AndroidProcessHandler(task.getPackageId());
+    AndroidProcessHandler androidProcessHandler = new AndroidProcessHandler(myTask.getPackageId());
     androidProcessHandler.addTargetDevice(device);
-    return ShellCommandLauncher.execute("am start -a \"com.google.android.gms.icing.APP_INDEXING_DEBUG\"", device,
-                                        new ProcessHandlerLaunchStatus(androidProcessHandler),
-                                        new ProcessHandlerConsolePrinter(androidProcessHandler), 10, TimeUnit.SECONDS);
+    FutureCallbackExecutor f = FutureCallbackExecutor.wrap(Executors.newSingleThreadExecutor());
+    ListenableFuture<Boolean> launchResult =
+      f.executeAsync(() -> ShellCommandLauncher.execute("am start -a \"com.google.android.gms.icing.APP_INDEXING_DEBUG\"", device,
+                                                        new ProcessHandlerLaunchStatus(androidProcessHandler),
+                                                        new ProcessHandlerConsolePrinter(androidProcessHandler), 10,
+                                                        TimeUnit.SECONDS));
+    Futures.addCallback(launchResult, new FutureCallback<Boolean>() {
+      @Override
+      public void onSuccess(Boolean result) {
+        setOpenDeveloperToolResult(result, collapsablePanel);
+      }
+
+      @Override
+      public void onFailure(@NotNull Throwable t) {
+        setOpenDeveloperToolResult(false, collapsablePanel);
+      }
+    });
+  }
+
+  private void setOpenDeveloperToolResult(@Nullable Boolean succeeded, @NotNull CollapsablePanel collapsablePanel) {
+    if (myTask.getProject().isDisposed()) {
+      return;
+    }
+    collapsablePanel.stopLoading();
+    collapsablePanel.setActionErrorMessage(
+      (succeeded != null && succeeded) ? "" : AppIndexingBundle.message("app.indexing.open.developer.tool.fail.message"));
   }
 }
