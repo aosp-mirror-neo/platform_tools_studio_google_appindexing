@@ -175,6 +175,11 @@ public class FetchAsGoogleTask implements Runnable {
     return myHelper.myModule;
   }
 
+  @NotNull
+  public Project getProject() {
+    return myProject;
+  }
+
   /**
    * @return error code of the task. If there is no error, just return null.
    */

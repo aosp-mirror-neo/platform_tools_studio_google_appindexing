@@ -39,5 +39,6 @@ iml_module(
         "//tools/adt/idea/android-plugin[module]",
         "//tools/vendor/google/url-assistant[module]",
         "//tools/adt/idea/adt-ui[module]",
+        "//tools/adt/idea/android-common",
     ],
 )
