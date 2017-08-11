@@ -25,6 +25,7 @@ import com.google.api.services.fetchasgoogle_pa.model.*;
 import com.google.gct.login.CredentialedUser;
 import com.google.gct.login.GoogleLogin;
 import com.intellij.openapi.diagnostic.Logger;
+import com.intellij.util.io.HttpRequests;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -48,8 +49,7 @@ public class FetchAsGoogleClient {
   private static final int CHUNK_SIZE = 1024;
   private static final int KB = 0x400;
   private static final String UPLOAD_SOURCE = "ANDROID_STUDIO";
-  private static final String PREVIEW_TYPE = "APP_INDEXING";
-
+  private static final String APPLICATION_NAME = "AS_APP_INDEXING_PLUGIN";
   private static final String URL_TYPE_KEY = "@type";
   private static final String URL_TYPE =
     "type.googleapis.com/google.internal.fetchasgoogle.v1.FetchResponse";
@@ -82,7 +82,7 @@ public class FetchAsGoogleClient {
     if (user != null) {
       return new FetchasgooglePa.Builder(httpTransport, jsonFactory,
                                          new FetchAsGoogleHttpRequestInitializer(user.getCredential()))
-        .setServicePath(SERVER_PATH).setRootUrl(ROOT_URL).build();
+        .setServicePath(SERVER_PATH).setRootUrl(ROOT_URL).setApplicationName(APPLICATION_NAME).build();
     }
     return null;
   }
@@ -119,14 +119,18 @@ public class FetchAsGoogleClient {
   /**
    * Fetches the link of Google search preview for the app with given deep link.
    *
-   * @param deepLink  The deep link which tells Google backend which app content to fetch.
-   * @param packageId app package id.
-   * @param apkId     apk version id. If it's null, FetchAsGoogle backend will use the latest version apk from Play Store.
+   * @param deepLink    The deep link which tells Google backend which app content to fetch.
+   * @param packageId   app package id.
+   * @param apkId       apk version id. If it's null, FetchAsGoogle backend will use the latest version apk from Play Store.
+   * @param requestType the type of the request
    */
   @NotNull
-  public FetchResponse fetchAsGoogle(@NotNull String deepLink, @NotNull String packageId, @Nullable String apkId)
+  public FetchResponse fetchAsGoogle(@NotNull String deepLink,
+                                     @NotNull String packageId,
+                                     @Nullable String apkId,
+                                     @NotNull FetchAsGoogleTask.RequestType requestType)
     throws FetchAsGoogleException, IOException, InterruptedException {
-    Operation startFetchResult = startFetch(deepLink, packageId, apkId);
+    Operation startFetchResult = startFetch(deepLink, packageId, apkId, requestType);
     if (startFetchResult == null) {
       throw new FetchAsGoogleException(
         "Operation failed with an empty response", FetchAsGoogleTask.ErrorCode.FETCH_RESULT_FAILED);
@@ -195,17 +199,24 @@ public class FetchAsGoogleClient {
     return response;
   }
 
-  private Operation startFetch(@NotNull String deepLink, @NotNull String packageId, @Nullable String apkId) throws IOException {
+  private Operation startFetch(@NotNull String deepLink, @NotNull String packageId, @Nullable String apkId, @NotNull FetchAsGoogleTask.RequestType requestType)
+    throws IOException {
     FetchRequest request = new FetchRequest()
       .setIntent(new Intent().setUri(deepLink))
       .setSource(UPLOAD_SOURCE)
-      .setPreviewFeature(PREVIEW_TYPE)
+      .setPreviewFeature(requestType.toString())
       .setPackageId(packageId);
     if (apkId != null) {
       request.setApkId(apkId);
     }
     FetchasgooglePa.Apks.Fetch fetch = myStub.apks().fetch(request);
     return fetch.execute();
+  }
+
+  @NotNull
+  public FetchResponse getAppIndexingErrorStats(@NotNull String packageId, @NotNull FetchAsGoogleTask.RequestType requestType) throws IOException {
+    FetchasgooglePa.Apks.GetFetch getFetch = myStub.apks().getFetch();
+    return getFetch.setPackageId(packageId).setPreviewFeature(requestType.toString()).execute();
   }
 
 

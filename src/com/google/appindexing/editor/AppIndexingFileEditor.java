@@ -18,7 +18,7 @@ package com.google.appindexing.editor;
 import com.google.api.client.util.Maps;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleTask;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleTask.Status;
-import com.google.appindexing.ui.ResultPanel;
+import com.google.appindexing.ui.AppIndexingResultPanel;
 import com.intellij.codeHighlighting.BackgroundEditorHighlighter;
 import com.intellij.ide.structureView.StructureViewBuilder;
 import com.intellij.openapi.fileEditor.FileEditor;
@@ -65,12 +65,7 @@ public class AppIndexingFileEditor extends UserDataHolderBase implements FileEdi
   public AppIndexingFileEditor(@NotNull AppIndexingVirtualFile file) {
     myScrollPane = new JBScrollPane(myRootPanel);
     myFile = file;
-    myFile.addContentChangeCallback(new Runnable() {
-      @Override
-      public void run() {
-        refreshUi();
-      }
-    });
+    myFile.addContentChangeCallback(() -> refreshUi());
     refreshUi();
   }
 
@@ -84,7 +79,7 @@ public class AppIndexingFileEditor extends UserDataHolderBase implements FileEdi
   private void refreshUi() {
     FetchAsGoogleTask task = myFile.getFetchAsGoogleTask();
     Status status = task.getStatus();
-    ResultPanel resultPanel = null;
+    AppIndexingResultPanel appIndexingResultPanel = null;
     switch (status) {
       case NOT_STARTED:
       case BUILDING_APK:
@@ -94,9 +89,8 @@ public class AppIndexingFileEditor extends UserDataHolderBase implements FileEdi
         break;
       case FAIL:
       case SUCCESS:
-        resultPanel =
-          ResultPanel.buildPanelFromFetchTask(task, myFile.getDeepLink());
-        myResultsPanel.add(resultPanel);
+        appIndexingResultPanel = AppIndexingResultPanel.buildPanelFromFetchTask(task, myFile.getDeepLink());
+        myResultsPanel.add(appIndexingResultPanel);
         ((CardLayout)myRootPanel.getLayout()).show(myRootPanel, "results");
     }
   }
@@ -171,15 +165,5 @@ public class AppIndexingFileEditor extends UserDataHolderBase implements FileEdi
 
   @Override
   public void dispose() {
-  }
-
-  @Nullable
-  @Override
-  public <T> T getUserData(@NotNull Key<T> key) {
-    return null;
-  }
-
-  @Override
-  public <T> void putUserData(@NotNull Key<T> key, @Nullable T t) {
   }
 }
