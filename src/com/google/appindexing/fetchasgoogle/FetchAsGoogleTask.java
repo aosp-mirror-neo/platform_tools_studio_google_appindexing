@@ -375,7 +375,7 @@ public class FetchAsGoogleTask implements Runnable {
         else {
           ApplicationManager.getApplication().invokeAndWait(() -> {
             gradleBuildInvoker.add(afterTask);
-            gradleBuildInvoker.assemble(new Module[]{myModule}, TestCompileType.NONE);
+            gradleBuildInvoker.assemble(new Module[]{myModule}, TestCompileType.ALL);
           }, ModalityState.NON_MODAL);
           done.waitFor();
         }
