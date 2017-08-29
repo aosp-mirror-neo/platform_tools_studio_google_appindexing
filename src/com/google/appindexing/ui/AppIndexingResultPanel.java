@@ -252,7 +252,7 @@ public class AppIndexingResultPanel extends JPanel {
       public void onFailure(@NotNull Throwable t) {
         setOpenDeveloperToolResult(false, collapsablePanel);
       }
-    });
+    }, EdtExecutor.INSTANCE);
   }
 
   private void setOpenDeveloperToolResult(@Nullable Boolean succeeded, @NotNull CollapsablePanel collapsablePanel) {
