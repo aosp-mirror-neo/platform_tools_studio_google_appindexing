@@ -46,5 +46,6 @@
     <orderEntry type="module" module-name="url-assistant" />
     <orderEntry type="module" module-name="adt-ui" />
     <orderEntry type="module" module-name="android-common" />
+    <orderEntry type="module" module-name="android-adb" />
   </component>
 </module>
