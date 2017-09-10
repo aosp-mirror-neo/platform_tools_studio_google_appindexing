@@ -118,6 +118,7 @@ public class FetchAsGoogleTask implements Runnable {
     BACKEND_ERROR,
     RESOURCE_EXHAUSTED,
     NOT_FOUND,
+    APP_OWNERSHIP_VERIFICATION_FAILED,
     OK;
 
     private final String message;

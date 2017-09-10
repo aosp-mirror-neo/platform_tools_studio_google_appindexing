@@ -109,12 +109,15 @@ public class AppIndexingResultPanel extends JPanel {
       case USER_ACTION_LOGGING_DEBUGGING:
       case PERSONAL_CONTENT_INDEXING_DEBUGGING:
         if (errorCode == null ||
-            errorCode.equals(FetchAsGoogleTask.ErrorCode.NOT_FOUND) ||
             errorCode.equals(FetchAsGoogleTask.ErrorCode.OK)) {
           handleAppIndexingStats();
         }
         else {
           switch (errorCode) {
+            case NOT_FOUND:
+              addCollapsablePanel(AllIcons.RunConfigurations.TestPassed, errorCode.name(), errorCode.getMessage());
+              break;
+            case APP_OWNERSHIP_VERIFICATION_FAILED:
             case BACKEND_ERROR:
             case RESOURCE_EXHAUSTED:
               addCollapsablePanel(AllIcons.RunConfigurations.TestError, errorCode.name(), errorCode.getMessage());
@@ -136,8 +139,8 @@ public class AppIndexingResultPanel extends JPanel {
       return;
     }
     if (StringUtil.isEmpty(myTask.getFetchResponse().getAppVersion())) {
-      FetchAsGoogleTask.ErrorCode errorCode = FetchAsGoogleTask.ErrorCode.APK_NOT_FOUND;
-      addCollapsablePanel(AllIcons.RunConfigurations.TestError, errorCode.name(), errorCode.getMessage());
+      addCollapsablePanel(AllIcons.RunConfigurations.TestError, FetchAsGoogleTask.ErrorCode.APK_NOT_FOUND.name(),
+                          FetchAsGoogleTask.ErrorCode.APK_NOT_FOUND.getMessage());
       return;
     }
     List<AppIndexingStats> stats = myTask.getFetchResponse().getStats();
