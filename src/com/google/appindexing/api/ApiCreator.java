@@ -17,11 +17,11 @@ package com.google.appindexing.api;
 
 import com.android.SdkConstants;
 import com.android.annotations.VisibleForTesting;
-import com.android.tools.idea.gradle.dsl.model.GradleBuildModel;
-import com.android.tools.idea.gradle.dsl.model.dependencies.ArtifactDependencyModel;
-import com.android.tools.idea.gradle.dsl.model.dependencies.ArtifactDependencySpec;
-import com.android.tools.idea.gradle.dsl.model.dependencies.CommonConfigurationNames;
-import com.android.tools.idea.gradle.dsl.model.dependencies.DependenciesModel;
+import com.android.tools.idea.gradle.dsl.api.GradleBuildModel;
+import com.android.tools.idea.gradle.dsl.api.dependencies.ArtifactDependencyModel;
+import com.android.tools.idea.gradle.dsl.api.dependencies.ArtifactDependencySpec;
+import com.android.tools.idea.gradle.dsl.api.dependencies.CommonConfigurationNames;
+import com.android.tools.idea.gradle.dsl.api.dependencies.DependenciesModel;
 import com.google.appindexing.util.AppIndexingBundle;
 import com.google.appindexing.util.DeepLinkUtils;
 import com.google.common.collect.ImmutableList;
@@ -47,7 +47,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
-import static com.android.tools.idea.gradle.dsl.model.values.GradleValue.getValues;
+import static com.android.tools.idea.gradle.dsl.api.values.GradleValue.getValues;
 
 /**
  * A class for detecting the situation where developers need App Indexing API code and inserting
@@ -520,7 +520,7 @@ public final class ApiCreator {
    * @return true if the designated dependency already exists.
    */
   private static boolean hasDependency(@NotNull String dependencyValue,
-                                       @NotNull List<ArtifactDependencyModel> existingDeps) {
+                                       @NotNull List<? extends ArtifactDependencyModel> existingDeps) {
 
     ArtifactDependencySpec requiredDepSpec = ArtifactDependencySpec.create(dependencyValue);
     if (requiredDepSpec == null) {
@@ -529,7 +529,7 @@ public final class ApiCreator {
     for (ArtifactDependencyModel dependency : existingDeps) {
       ArtifactDependencySpec foundDepSpec = ArtifactDependencySpec.create(dependency);
       if (foundDepSpec.equalsIgnoreVersion(requiredDepSpec) &&
-          VersionComparatorUtil.compare(foundDepSpec.version, requiredDepSpec.version) >= 0) {
+          VersionComparatorUtil.compare(foundDepSpec.getVersion(), requiredDepSpec.getVersion()) >= 0) {
         return true;
       }
     }
