@@ -230,10 +230,11 @@ public class FetchAsGoogleTask implements Runnable {
           RequestType.USER_ACTION_LOGGING_DEBUGGING == myRequestType) {
         changeStatus(Status.FETCHING_RESULT);
         myPackageId = myHelper.getPackageId();
-        if(myPackageId != null) {
+        if (myPackageId != null) {
           myFetchResponse = myFetchAsGoogleClient.getAppIndexingErrorStats(myPackageId, myRequestType);
           changeStatus(Status.SUCCESS, ErrorCode.valueOf(myFetchResponse.getStatus()));
-        } else {
+        }
+        else {
           changeStatus(Status.FAIL, ErrorCode.EMPTY_PACKAGE_ID);
         }
         return;
@@ -266,7 +267,7 @@ public class FetchAsGoogleTask implements Runnable {
           Logger.getInstance(FetchAsGoogleTask.class).warn(myFetchResponse.getStatus());
         }
         else {
-          changeStatus(Status.FAIL, ErrorCode.UPLOAD_APK_FAILED);
+          changeStatus(Status.FAIL, ErrorCode.FETCH_RESULT_FAILED);
           return;
         }
       }

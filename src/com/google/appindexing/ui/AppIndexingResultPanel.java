@@ -76,6 +76,7 @@ public class AppIndexingResultPanel extends JPanel {
   }
 
   private void initializeTitle(@NotNull FetchAsGoogleTask task, @NotNull String deepLink) {
+    myPackageLabel.setText(task.getPackageId());
     myDateLabel.setText(task.getCreatedTime().toString());
     if (FetchAsGoogleTask.RequestType.USER_ACTION_LOGGING_DEBUGGING == task.getRequestType() ||
         FetchAsGoogleTask.RequestType.PERSONAL_CONTENT_INDEXING_DEBUGGING == task.getRequestType()) {
@@ -85,6 +86,7 @@ public class AppIndexingResultPanel extends JPanel {
       }
     }
     else {
+      myDeepLinkUrl.setHyperlinkText(deepLink);
       myDeepLinkUrl.setHyperlinkTarget(deepLink);
     }
   }

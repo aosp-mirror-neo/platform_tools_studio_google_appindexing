@@ -53,14 +53,16 @@ class CollapsablePanel {
     myDetailsDropDownIcon.addMouseListener(clickListener);
     myOverallStatusMessageLabel.addMouseListener(clickListener);
     myOverallStatusIcon.addMouseListener(clickListener);
-    myActionErrorMessagePane.addHyperlinkListener(new HyperlinkAdapter() {
+    HyperlinkAdapter hyperlinkAdapter = new HyperlinkAdapter() {
       @Override
       protected void hyperlinkActivated(HyperlinkEvent e) {
         if (HyperlinkEvent.EventType.ACTIVATED.equals(e.getEventType())) {
           BrowserUtil.browse(e.getURL());
         }
       }
-    });
+    };
+    myDetailedMessage.addHyperlinkListener(hyperlinkAdapter);
+    myActionErrorMessagePane.addHyperlinkListener(hyperlinkAdapter);
   }
 
   private void createUIComponents() {
