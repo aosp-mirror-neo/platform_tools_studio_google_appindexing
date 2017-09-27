@@ -93,6 +93,7 @@ public class AppIndexingResultPanel extends JPanel {
     FetchAsGoogleTask.ErrorCode errorCode = myTask.getErrorCode();
     switch (myTask.getRequestType()) {
       case APP_INDEXING:
+      case INSTANT_APP:
         if (errorCode == null) {
           addCollapsablePanel(AllIcons.RunConfigurations.TestPassed, AppIndexingBundle.message("app.indexing.fetch.as.google.test.success"),
                               "Please see <a href=\"" + myTask.getFetchResponse().getUrl() + "\">" +

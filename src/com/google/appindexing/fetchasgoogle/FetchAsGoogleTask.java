@@ -262,7 +262,7 @@ public class FetchAsGoogleTask implements Runnable {
         changeStatus(Status.FETCHING_RESULT);
         myPackageId = myHelper.getPackageId();
         if (StringUtil.isNotEmpty(myPackageId)) {
-          myFetchResponse = myFetchAsGoogleClient.fetchAsGoogle(myDeepLink, myPackageId, null, RequestType.APP_INDEXING);
+          myFetchResponse = myFetchAsGoogleClient.fetchAsGoogle(myDeepLink, myPackageId, null, myRequestType);
           Logger.getInstance(FetchAsGoogleTask.class).warn(myFetchResponse.getStatus());
         }
         else {

@@ -71,6 +71,7 @@ public class AppIndexingDialog extends DialogWrapper {
   private JLabel myWarningTitle;
   private JRadioButton myBuildApkRadioButton;
   private JRadioButton myUseApkInPlayRadioButton;
+  private JRadioButton myInstantAppApkRadioButton;
 
   private final SortedComboBoxModel<Module> myModules = new SortedComboBoxModel<>(
     (module, module1) -> module.getName().compareToIgnoreCase(module1.getName()));
@@ -129,6 +130,7 @@ public class AppIndexingDialog extends DialogWrapper {
     ButtonGroup group = new ButtonGroup();
     group.add(myBuildApkRadioButton);
     group.add(myUseApkInPlayRadioButton);
+    group.add(myInstantAppApkRadioButton);
     doValidate();
   }
 
@@ -159,7 +161,9 @@ public class AppIndexingDialog extends DialogWrapper {
       try {
         FetchAsGoogleTask task =
           FetchAsGoogleTask.createFetchAsGoogleTask(myProject, myModules.getSelectedItem(), myDeepLinkInputField.getText(),
-                                                    myBuildApkRadioButton.isSelected(), FetchAsGoogleTask.RequestType.APP_INDEXING);
+                                                    myBuildApkRadioButton.isSelected(), myInstantAppApkRadioButton.isSelected()
+                                                                                        ? FetchAsGoogleTask.RequestType.INSTANT_APP
+                                                                                        : FetchAsGoogleTask.RequestType.APP_INDEXING);
         UsageTracker.getInstance().log(AndroidStudioEvent.newBuilder()
                                          .setCategory(EventCategory.APP_INDEXING)
                                          .setKind(EventKind.APP_INDEXING_START_FEAG_TASK));
