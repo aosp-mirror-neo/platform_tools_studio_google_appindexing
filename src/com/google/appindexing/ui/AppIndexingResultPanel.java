@@ -19,7 +19,7 @@ import com.android.ddmlib.AndroidDebugBridge;
 import com.android.ddmlib.IDevice;
 import com.android.tools.idea.adb.AdbService;
 import com.android.tools.idea.concurrent.EdtExecutor;
-import com.android.tools.idea.explorer.FutureCallbackExecutor;
+import com.android.tools.idea.concurrent.FutureCallbackExecutor;
 import com.android.tools.idea.run.*;
 import com.android.tools.idea.run.tasks.ShellCommandLauncher;
 import com.android.tools.idea.run.util.ProcessHandlerLaunchStatus;
