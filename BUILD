@@ -11,6 +11,14 @@ iml_module(
     test_tags = ["manual"],
     visibility = ["//visibility:public"],
     # do not sort: must match IML order
+    runtime_deps = [
+        "//tools/idea:json",
+        "//tools/idea:relaxng",
+        "//tools/idea:credential-store",
+        "//tools/idea:configuration-store-impl",
+        "//tools/idea/plugins/maven:maven2-server-impl",
+    ],
+    # do not sort: must match IML order
     deps = [
         "//tools/idea/.idea/libraries:Guava",
         "//tools/adt/idea/android[module]",
@@ -23,8 +31,9 @@ iml_module(
         "//tools/idea/platform/indexing-api[module]",
         "//tools/idea/xml/xml-psi-api[module]",
         "//tools/idea/platform/projectModel-api[module]",
-        "//tools/idea:platform-impl_and_others[module]",
+        "//tools/idea:lang-impl[module]",
         "//tools/idea/platform/lang-api[module]",
+        "//tools/idea:dom-openapi[module]",
         "//tools/idea/java/java-psi-api[module]",
         "//tools/idea/java/java-psi-impl[module]",
         "//tools/idea/plugins/groovy/groovy-psi[module]",
