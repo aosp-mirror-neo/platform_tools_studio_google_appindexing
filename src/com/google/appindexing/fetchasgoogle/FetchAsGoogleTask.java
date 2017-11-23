@@ -51,8 +51,6 @@ import java.util.Date;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static com.google.wireless.android.sdk.stats.GradleSyncStats.Trigger.TRIGGER_USER_REQUEST;
-
 /**
  * A runnable task which execute a Fetch as Google request, including building apk, uploading and fetching result.
  */
@@ -142,7 +140,7 @@ public class FetchAsGoogleTask implements Runnable {
     APP_INDEXING,
     INSTANT_APP,
     USER_ACTION_LOGGING_DEBUGGING,
-    PERSONAL_CONTENT_INDEXING_DEBUGGING;
+    PERSONAL_CONTENT_INDEXING_DEBUGGING
   }
 
   static public FetchAsGoogleTask createFetchAsGoogleTask(
@@ -218,12 +216,9 @@ public class FetchAsGoogleTask implements Runnable {
   @Override
   public void run() {
     myVirtualFile = new AppIndexingVirtualFile(myDeepLink, this);
-    ApplicationManager.getApplication().invokeAndWait(new Runnable() {
-      @Override
-      public void run() {
-        FileEditorManager fileEditorManager = FileEditorManager.getInstance(myProject);
-        fileEditorManager.openFile(myVirtualFile, true);
-      }
+    ApplicationManager.getApplication().invokeAndWait(() -> {
+      FileEditorManager fileEditorManager = FileEditorManager.getInstance(myProject);
+      fileEditorManager.openFile(myVirtualFile, true);
     }, ModalityState.any());
     try {
       if (RequestType.PERSONAL_CONTENT_INDEXING_DEBUGGING == myRequestType ||
@@ -337,14 +332,14 @@ public class FetchAsGoogleTask implements Runnable {
         final Semaphore done = new Semaphore();
         done.down();
 
-        final AtomicReference<String> errorMsgRef = new AtomicReference<String>();
+        final AtomicReference<String> errorMsgRef = new AtomicReference<>();
 
         // If the model needs a sync, we need to sync "synchronously" before running.
         // See: https://code.google.com/p/android/issues/detail?id=70718
         GradleSyncState syncState = GradleSyncState.getInstance(myProject);
         if (syncState.isSyncNeeded() != ThreeState.NO) {
-          GradleSyncInvoker.Request request = new GradleSyncInvoker.Request().setRunInBackground(false).setTrigger(
-            TRIGGER_USER_REQUEST);
+          GradleSyncInvoker.Request request = GradleSyncInvoker.Request.userRequest();
+          request.runInBackground = false;
           GradleSyncInvoker.getInstance().requestProjectSync(myProject, request, new GradleSyncListener.Adapter() {
             @Override
             public void syncFailed(@NotNull Project project, @NotNull String errorMessage) {
@@ -407,7 +402,7 @@ public class FetchAsGoogleTask implements Runnable {
 
     @Nullable
     public String getPackageId() {
-      final AtomicReference<String> packageId = new AtomicReference<String>();
+      final AtomicReference<String> packageId = new AtomicReference<>();
       ApplicationManager.getApplication().invokeAndWait(() -> {
         AndroidFacet androidFacet = AndroidFacet.getInstance(myModule);
         if (androidFacet != null) {
