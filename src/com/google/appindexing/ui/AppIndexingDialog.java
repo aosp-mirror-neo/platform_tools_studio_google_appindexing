@@ -136,7 +136,7 @@ public class AppIndexingDialog extends DialogWrapper {
 
   static boolean isModuleAccepted(@NotNull Module module) {
     AndroidFacet facet = AndroidFacet.getInstance(module);
-    return facet != null && facet.isAppProject();
+    return facet != null && facet.getConfiguration().isAppProject();
   }
 
   @Override
