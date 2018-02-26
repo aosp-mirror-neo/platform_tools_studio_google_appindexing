@@ -52,5 +52,6 @@ iml_module(
         "//tools/adt/idea/adt-ui[module]",
         "//tools/adt/idea/android-common[module]",
         "//tools/adt/idea/android-adb[module]",
+        "//tools/adt/idea/assistant[module]",
     ],
 )
