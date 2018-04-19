@@ -18,6 +18,7 @@ package com.google.appindexing.api;
 import com.android.SdkConstants;
 import com.android.annotations.VisibleForTesting;
 import com.android.tools.idea.gradle.dsl.api.GradleBuildModel;
+import com.android.tools.idea.gradle.dsl.api.PluginModel;
 import com.android.tools.idea.gradle.dsl.api.dependencies.ArtifactDependencyModel;
 import com.android.tools.idea.gradle.dsl.api.dependencies.ArtifactDependencySpec;
 import com.android.tools.idea.gradle.dsl.api.dependencies.CommonConfigurationNames;
@@ -46,8 +47,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
-
-import static com.android.tools.idea.gradle.dsl.api.values.GradleValue.getValues;
 
 /**
  * A class for detecting the situation where developers need App Indexing API code and inserting
@@ -498,7 +497,7 @@ public final class ApiCreator {
     }
 
     // Check the plugin dependency.
-    final List<String> plugins = getValues(gradleBuildModel.appliedPlugins());
+    final List<String> plugins = PluginModel.extractNames(gradleBuildModel.appliedPlugins());
     if (!plugins.contains(APP_INDEXING_PLUGIN_DEPENDENCY)) {
       return false;
     }
