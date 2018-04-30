@@ -1,12 +1,12 @@
 load("//tools/base/bazel:bazel.bzl", "iml_module")
 
+# managed by go/iml_to_build
 iml_module(
     name = "google-appindexing",
     srcs = ["src"],
     bundle_data = ["//tools/studio/google/appindexing/lib:licenses"],
     iml_files = ["google-appindexing.iml"],
     resources = ["resources"],
-    tags = ["managed"],
     test_srcs = ["testSrc"],
     test_tags = ["manual"],
     visibility = ["//visibility:public"],
