@@ -497,7 +497,7 @@ public final class ApiCreator {
     }
 
     // Check the plugin dependency.
-    final List<String> plugins = PluginModel.extractNames(gradleBuildModel.appliedPlugins());
+    final List<String> plugins = PluginModel.extractNames(gradleBuildModel.plugins());
     if (!plugins.contains(APP_INDEXING_PLUGIN_DEPENDENCY)) {
       return false;
     }
