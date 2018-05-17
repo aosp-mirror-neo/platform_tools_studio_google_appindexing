@@ -46,7 +46,6 @@ iml_module(
         "//tools/idea:intellij.java.impl[module]",
         "//tools/idea:intellij.platform.jps.build_and_others[module]",
         "//tools/idea/.idea/libraries:mockito[test]",
-        "//tools/analytics-library/protos:analytics-protos[module]",
         "//tools/analytics-library/tracker:analytics-tracker[module]",
         "//tools/adt/idea/android-plugin:intellij.android.plugin[module]",
         "//tools/vendor/google/url-assistant[module]",
@@ -54,5 +53,7 @@ iml_module(
         "//tools/adt/idea/android-common:intellij.android.common[module]",
         "//tools/adt/idea/android-adb[module]",
         "//tools/adt/idea/assistant[module]",
+        "//tools/idea/.idea/libraries:protobuf",
+        "//tools/idea/.idea/libraries:studio-analytics-proto",
     ],
 )
