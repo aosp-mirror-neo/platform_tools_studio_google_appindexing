@@ -340,7 +340,7 @@ public class FetchAsGoogleTask implements Runnable {
         if (syncState.isSyncNeeded() != ThreeState.NO) {
           GradleSyncInvoker.Request request = GradleSyncInvoker.Request.userRequest();
           request.runInBackground = false;
-          GradleSyncInvoker.getInstance().requestProjectSync(myProject, request, new GradleSyncListener.Adapter() {
+          GradleSyncInvoker.getInstance().requestProjectSync(myProject, request, new GradleSyncListener() {
             @Override
             public void syncFailed(@NotNull Project project, @NotNull String errorMessage) {
               errorMsgRef.set(errorMessage);
