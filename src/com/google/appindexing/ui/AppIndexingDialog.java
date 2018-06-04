@@ -164,7 +164,7 @@ public class AppIndexingDialog extends DialogWrapper {
                                                     myBuildApkRadioButton.isSelected(), myInstantAppApkRadioButton.isSelected()
                                                                                         ? FetchAsGoogleTask.RequestType.INSTANT_APP
                                                                                         : FetchAsGoogleTask.RequestType.APP_INDEXING);
-        UsageTracker.getInstance().log(AndroidStudioEvent.newBuilder()
+        UsageTracker.log(AndroidStudioEvent.newBuilder()
                                          .setCategory(EventCategory.APP_INDEXING)
                                          .setKind(EventKind.APP_INDEXING_START_FEAG_TASK));
 

@@ -36,7 +36,7 @@ public class ShowAppIndexingDialogAction implements AssistActionHandler {
 
   @Override
   public void handleAction(@NotNull ActionData actionData, @NotNull Project project) {
-    UsageTracker.getInstance().log(AndroidStudioEvent.newBuilder()
+    UsageTracker.log(AndroidStudioEvent.newBuilder()
                                      .setCategory(EventCategory.APP_INDEXING)
                                      .setKind(EventKind.APP_INDEXING_SHOW_FEAG_DIALOG));
     AppIndexingDialog dialog = new AppIndexingDialog(project);

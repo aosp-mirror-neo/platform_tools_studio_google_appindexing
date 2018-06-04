@@ -193,7 +193,7 @@ public class InsertApiCodeDialog extends DialogWrapper {
             Messages.showErrorDialog(statusCode.getMessage(), AppIndexingBundle.message("app.indexing.code.insert.error.title"));
             return;
           }
-          UsageTracker.getInstance().log(AndroidStudioEvent.newBuilder()
+          UsageTracker.log(AndroidStudioEvent.newBuilder()
                                            .setCategory(AndroidStudioEvent.EventCategory.APP_INDEXING)
                                            .setKind(AndroidStudioEvent.EventKind.APP_INDEXING_API_CODE_CREATED));
         }
