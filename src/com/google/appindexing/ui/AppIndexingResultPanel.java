@@ -240,7 +240,10 @@ public class AppIndexingResultPanel extends JPanel {
       return;
     }
     IDevice device = collection.iterator().next();
-    AndroidProcessHandler androidProcessHandler = new AndroidProcessHandler(myTask.getPackageId());
+
+    AndroidProcessHandler androidProcessHandler = new AndroidProcessHandler.Builder()
+      .setApplicationId(myTask.getPackageId())
+      .build();
     androidProcessHandler.addTargetDevice(device);
     FutureCallbackExecutor f = FutureCallbackExecutor.wrap(Executors.newSingleThreadExecutor());
     ListenableFuture<Boolean> launchResult =
