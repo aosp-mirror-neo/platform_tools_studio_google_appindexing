@@ -16,6 +16,7 @@
 package com.google.appindexing.ui;
 
 import com.android.tools.analytics.UsageTracker;
+import com.android.tools.idea.stats.UsageTrackerUtils;
 import com.google.appindexing.api.ApiCreator;
 import com.google.appindexing.util.AppIndexingBundle;
 import com.google.urlassistant.ActivityData;
@@ -193,9 +194,11 @@ public class InsertApiCodeDialog extends DialogWrapper {
             Messages.showErrorDialog(statusCode.getMessage(), AppIndexingBundle.message("app.indexing.code.insert.error.title"));
             return;
           }
-          UsageTracker.log(AndroidStudioEvent.newBuilder()
-                                           .setCategory(AndroidStudioEvent.EventCategory.APP_INDEXING)
-                                           .setKind(AndroidStudioEvent.EventKind.APP_INDEXING_API_CODE_CREATED));
+          UsageTracker.log(UsageTrackerUtils.withProjectId(
+           AndroidStudioEvent.newBuilder()
+             .setCategory(AndroidStudioEvent.EventCategory.APP_INDEXING)
+             .setKind(AndroidStudioEvent.EventKind.APP_INDEXING_API_CODE_CREATED),
+           myProject));
         }
       }.execute();
     }

@@ -17,6 +17,7 @@ package com.google.appindexing.ui;
 
 import com.android.tools.adtui.util.FormScalingUtil;
 import com.android.tools.analytics.UsageTracker;
+import com.android.tools.idea.stats.UsageTrackerUtils;
 import com.google.api.client.util.Lists;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleClient;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleTask;
@@ -164,9 +165,11 @@ public class AppIndexingDialog extends DialogWrapper {
                                                     myBuildApkRadioButton.isSelected(), myInstantAppApkRadioButton.isSelected()
                                                                                         ? FetchAsGoogleTask.RequestType.INSTANT_APP
                                                                                         : FetchAsGoogleTask.RequestType.APP_INDEXING);
-        UsageTracker.log(AndroidStudioEvent.newBuilder()
-                                         .setCategory(EventCategory.APP_INDEXING)
-                                         .setKind(EventKind.APP_INDEXING_START_FEAG_TASK));
+        UsageTracker.log(UsageTrackerUtils.withProjectId(
+          AndroidStudioEvent.newBuilder()
+            .setCategory(EventCategory.APP_INDEXING)
+            .setKind(EventKind.APP_INDEXING_START_FEAG_TASK),
+          myProject));
 
         ApplicationManager.getApplication().executeOnPooledThread(task);
         super.doOKAction();

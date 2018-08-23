@@ -18,6 +18,7 @@ package com.google.appindexing.actions;
 import com.android.tools.analytics.UsageTracker;
 import com.android.tools.idea.assistant.AssistActionHandler;
 import com.android.tools.idea.assistant.datamodel.ActionData;
+import com.android.tools.idea.stats.UsageTrackerUtils;
 import com.google.appindexing.ui.AppIndexingDialog;
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent;
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent.EventCategory;
@@ -36,9 +37,11 @@ public class ShowAppIndexingDialogAction implements AssistActionHandler {
 
   @Override
   public void handleAction(@NotNull ActionData actionData, @NotNull Project project) {
-    UsageTracker.log(AndroidStudioEvent.newBuilder()
-                                     .setCategory(EventCategory.APP_INDEXING)
-                                     .setKind(EventKind.APP_INDEXING_SHOW_FEAG_DIALOG));
+    UsageTracker.log(UsageTrackerUtils.withProjectId(
+      AndroidStudioEvent.newBuilder()
+       .setCategory(EventCategory.APP_INDEXING)
+       .setKind(EventKind.APP_INDEXING_SHOW_FEAG_DIALOG),
+      project));
     AppIndexingDialog dialog = new AppIndexingDialog(project);
     dialog.show();
   }
