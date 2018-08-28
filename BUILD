@@ -52,7 +52,7 @@ iml_module(
         "//tools/vendor/google/url-assistant[module]",
         "//tools/adt/idea/adt-ui:intellij.android.adt.ui[module]",
         "//tools/adt/idea/android-common:intellij.android.common[module]",
-        "//tools/adt/idea/android-adb[module]",
+        "//tools/adt/idea/android-adb:intellij.android.adb[module]",
         "//tools/adt/idea/assistant[module]",
         "//tools/idea/.idea/libraries:protobuf",
         "//tools/idea/.idea/libraries:studio-analytics-proto",
