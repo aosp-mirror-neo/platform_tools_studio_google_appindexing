@@ -45,7 +45,7 @@ class CollapsablePanel {
 
   public CollapsablePanel(@NotNull Icon icon, @NotNull String titleMessage, @NotNull String detailMessage) {
     myOverallStatusIcon.setIcon(icon);
-    myDetailsDropDownIcon.setIcon(AllIcons.Nodes.TreeDownArrow);
+    myDetailsDropDownIcon.setIcon(AllIcons.General.ArrowDown);
     myOverallStatusMessageLabel.setText(titleMessage);
     myDetailedMessage.setText(detailMessage);
 
@@ -87,10 +87,10 @@ class CollapsablePanel {
     public void mouseClicked(MouseEvent e) {
       myDetailsItemsPanel.setVisible(!myDetailsItemsPanel.isVisible());
       if (myDetailsItemsPanel.isVisible()) {
-        myDetailsDropDownIcon.setIcon(AllIcons.Nodes.TreeDownArrow);
+        myDetailsDropDownIcon.setIcon(AllIcons.General.ArrowDown);
       }
       else {
-        myDetailsDropDownIcon.setIcon(AllIcons.Nodes.TreeRightArrow);
+        myDetailsDropDownIcon.setIcon(AllIcons.General.ArrowRight);
       }
     }
   }
