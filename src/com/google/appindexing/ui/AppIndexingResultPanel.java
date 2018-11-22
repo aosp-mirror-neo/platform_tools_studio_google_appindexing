@@ -241,7 +241,7 @@ public class AppIndexingResultPanel extends JPanel {
     }
     IDevice device = collection.iterator().next();
 
-    AndroidProcessHandler androidProcessHandler = new AndroidProcessHandler.Builder()
+    AndroidProcessHandler androidProcessHandler = new AndroidProcessHandler.Builder(facet.getModule().getProject())
       .setApplicationId(myTask.getPackageId())
       .build();
     androidProcessHandler.addTargetDevice(device);
