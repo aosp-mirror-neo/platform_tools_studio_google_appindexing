@@ -66,7 +66,7 @@ public final class DeepLinkUtils {
     List<XmlTag> actions = ManifestUtils.searchXmlTagsByName(intentFilter, TAG_ACTION);
     boolean hasActionView = false;
     for (XmlTag action : actions) {
-      String name = action.getAttributeValue(SdkConstants.ATTR_NAME, SdkConstants.NS_RESOURCES);
+      String name = action.getAttributeValue(SdkConstants.ATTR_NAME, SdkConstants.ANDROID_URI);
       if (name != null && name.equals(ACTION_VIEW)) {
         hasActionView = true;
         break;
@@ -81,7 +81,7 @@ public final class DeepLinkUtils {
     boolean hasDefaultCategory = false;
     boolean hasBrowsableCategory = false;
     for (XmlTag category : categories) {
-      String name = category.getAttributeValue(SdkConstants.ATTR_NAME, SdkConstants.NS_RESOURCES);
+      String name = category.getAttributeValue(SdkConstants.ATTR_NAME, SdkConstants.ANDROID_URI);
       if (name != null && name.equals(CATEGORY_DEFAULT)) {
         hasDefaultCategory = true;
       }
@@ -98,16 +98,16 @@ public final class DeepLinkUtils {
     String scheme = null, host = null, pathPrefix = null, path = null;
     for (XmlTag data : datas) {
       if (scheme == null) {
-        scheme = data.getAttributeValue(SdkConstants.ATTR_SCHEME, SdkConstants.NS_RESOURCES);
+        scheme = data.getAttributeValue(SdkConstants.ATTR_SCHEME, SdkConstants.ANDROID_URI);
       }
       if (host == null) {
-        host = data.getAttributeValue(SdkConstants.ATTR_HOST, SdkConstants.NS_RESOURCES);
+        host = data.getAttributeValue(SdkConstants.ATTR_HOST, SdkConstants.ANDROID_URI);
       }
       if (pathPrefix == null) {
-        pathPrefix = data.getAttributeValue(SdkConstants.ATTR_PATH_PREFIX, SdkConstants.NS_RESOURCES);
+        pathPrefix = data.getAttributeValue(SdkConstants.ATTR_PATH_PREFIX, SdkConstants.ANDROID_URI);
       }
       if (path == null) {
-        path = data.getAttributeValue(SdkConstants.ATTR_PATH, SdkConstants.NS_RESOURCES);
+        path = data.getAttributeValue(SdkConstants.ATTR_PATH, SdkConstants.ANDROID_URI);
       }
     }
 
