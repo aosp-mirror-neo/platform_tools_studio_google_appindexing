@@ -15,6 +15,8 @@
  */
 package com.google.appindexing.fetchasgoogle;
 
+import static com.google.wireless.android.sdk.stats.GradleSyncStats.Trigger.TRIGGER_BUILD_BEFORE_BUILDING_APK;
+
 import com.android.annotations.VisibleForTesting;
 import com.android.build.OutputFile;
 import com.android.builder.model.AndroidArtifact;
@@ -338,7 +340,7 @@ public class FetchAsGoogleTask implements Runnable {
         // See: https://code.google.com/p/android/issues/detail?id=70718
         GradleSyncState syncState = GradleSyncState.getInstance(myProject);
         if (syncState.isSyncNeeded() != ThreeState.NO) {
-          GradleSyncInvoker.Request request = GradleSyncInvoker.Request.userRequest();
+          GradleSyncInvoker.Request request = new GradleSyncInvoker.Request(TRIGGER_BUILD_BEFORE_BUILDING_APK);
           request.runInBackground = false;
           GradleSyncInvoker.getInstance().requestProjectSync(myProject, request, new GradleSyncListener() {
             @Override
