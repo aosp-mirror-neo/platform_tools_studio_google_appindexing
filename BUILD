@@ -7,6 +7,7 @@ iml_module(
     bundle_data = ["//tools/studio/google/appindexing/lib:licenses"],
     iml_files = ["google-appindexing.iml"],
     resources = ["resources"],
+    test_runtime_deps = ["//tools/vendor/intellij/cidr:intellij.c.doxygen"],
     test_srcs = ["testSrc"],
     test_tags = ["manual"],
     visibility = ["//visibility:public"],
