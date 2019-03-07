@@ -7,7 +7,11 @@ iml_module(
     bundle_data = ["//tools/studio/google/appindexing/lib:licenses"],
     iml_files = ["google-appindexing.iml"],
     resources = ["resources"],
-    test_runtime_deps = ["//tools/vendor/intellij/cidr:intellij.c.doxygen"],
+    # do not sort: must match IML order
+    test_runtime_deps = [
+        "//tools/vendor/intellij/cidr/cidr-common-testFramework:intellij.cidr.common.testFramework",
+        "//tools/vendor/intellij/cidr:intellij.c.doxygen",
+    ],
     test_srcs = ["testSrc"],
     test_tags = ["manual"],
     visibility = ["//visibility:public"],
