@@ -18,7 +18,6 @@ package com.google.appindexing.ui;
 import com.android.ddmlib.AndroidDebugBridge;
 import com.android.ddmlib.IDevice;
 import com.android.tools.idea.adb.AdbService;
-import com.android.tools.idea.concurrent.EdtExecutor;
 import com.android.tools.idea.concurrent.FutureCallbackExecutor;
 import com.android.tools.idea.run.*;
 import com.android.tools.idea.run.tasks.ShellCommandLauncher;
@@ -33,6 +32,7 @@ import com.intellij.icons.AllIcons;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.ui.HyperlinkLabel;
 import com.intellij.ui.components.JBLabel;
+import com.intellij.util.concurrency.EdtExecutorService;
 import org.jetbrains.android.facet.AndroidFacet;
 import org.jetbrains.android.sdk.AndroidSdkUtils;
 import org.jetbrains.annotations.NotNull;
@@ -224,7 +224,7 @@ public class AppIndexingResultPanel extends JPanel {
       public void onFailure(@NotNull Throwable t) {
         setOpenDeveloperToolResult(false, collapsablePanel);
       }
-    }, EdtExecutor.INSTANCE);
+    }, EdtExecutorService.getInstance());
   }
 
   private void launchDebuggingTool(@NotNull AndroidFacet facet, @NotNull CollapsablePanel collapsablePanel) {
@@ -261,7 +261,7 @@ public class AppIndexingResultPanel extends JPanel {
       public void onFailure(@NotNull Throwable t) {
         setOpenDeveloperToolResult(false, collapsablePanel);
       }
-    }, EdtExecutor.INSTANCE);
+    }, EdtExecutorService.getInstance());
   }
 
   private void setOpenDeveloperToolResult(@Nullable Boolean succeeded, @NotNull CollapsablePanel collapsablePanel) {
