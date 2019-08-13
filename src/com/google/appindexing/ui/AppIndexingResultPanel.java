@@ -19,7 +19,11 @@ import com.android.ddmlib.AndroidDebugBridge;
 import com.android.ddmlib.IDevice;
 import com.android.tools.idea.adb.AdbService;
 import com.android.tools.idea.concurrent.FutureCallbackExecutor;
-import com.android.tools.idea.run.*;
+import com.android.tools.idea.run.AndroidProcessHandler;
+import com.android.tools.idea.run.DeviceCount;
+import com.android.tools.idea.run.DeviceSelectionUtils;
+import com.android.tools.idea.run.ProcessHandlerConsolePrinter;
+import com.android.tools.idea.run.TargetDeviceFilter;
 import com.android.tools.idea.run.tasks.ShellCommandLauncher;
 import com.android.tools.idea.run.util.ProcessHandlerLaunchStatus;
 import com.google.api.services.fetchasgoogle_pa.model.AppIndexingStats;
@@ -33,18 +37,20 @@ import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.ui.HyperlinkLabel;
 import com.intellij.ui.components.JBLabel;
 import com.intellij.util.concurrency.EdtExecutorService;
-import org.jetbrains.android.facet.AndroidFacet;
-import org.jetbrains.android.sdk.AndroidSdkUtils;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
-import javax.swing.*;
-import java.awt.*;
+import java.awt.BorderLayout;
 import java.io.File;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import javax.swing.Icon;
+import javax.swing.JButton;
+import javax.swing.JPanel;
+import javax.swing.LayoutFocusTraversalPolicy;
+import org.jetbrains.android.facet.AndroidFacet;
+import org.jetbrains.android.sdk.AndroidSdkUtils;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The result panel for both public and personal content app indexing testing tool
@@ -241,9 +247,7 @@ public class AppIndexingResultPanel extends JPanel {
     }
     IDevice device = collection.iterator().next();
 
-    AndroidProcessHandler androidProcessHandler = new AndroidProcessHandler.Builder(facet.getModule().getProject())
-      .setApplicationId(myTask.getPackageId())
-      .build();
+    AndroidProcessHandler androidProcessHandler = new AndroidProcessHandler(facet.getModule().getProject(), myTask.getPackageId());
     androidProcessHandler.addTargetDevice(device);
     FutureCallbackExecutor f = FutureCallbackExecutor.wrap(Executors.newSingleThreadExecutor());
     ListenableFuture<Boolean> launchResult =
