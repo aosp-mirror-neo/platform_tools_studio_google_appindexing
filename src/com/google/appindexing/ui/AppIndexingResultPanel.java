@@ -18,7 +18,7 @@ package com.google.appindexing.ui;
 import com.android.ddmlib.AndroidDebugBridge;
 import com.android.ddmlib.IDevice;
 import com.android.tools.idea.adb.AdbService;
-import com.android.tools.idea.concurrent.FutureCallbackExecutor;
+import com.android.tools.idea.concurrency.FutureCallbackExecutor;
 import com.android.tools.idea.run.AndroidProcessHandler;
 import com.android.tools.idea.run.DeviceCount;
 import com.android.tools.idea.run.DeviceSelectionUtils;
