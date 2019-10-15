@@ -408,7 +408,7 @@ public class FetchAsGoogleTask implements Runnable {
       ApplicationManager.getApplication().invokeAndWait(() -> {
         AndroidFacet androidFacet = AndroidFacet.getInstance(myModule);
         if (androidFacet != null) {
-          AndroidModel androidModel = androidFacet.getConfiguration().getModel();
+          AndroidModel androidModel = AndroidModel.get(androidFacet);
           if (androidModel != null) {
             packageId.set(androidModel.getApplicationId());
           }
