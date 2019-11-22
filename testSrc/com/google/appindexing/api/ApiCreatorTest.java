@@ -206,7 +206,7 @@ public class ApiCreatorTest extends AndroidTestCase {
     // Removes line terminators.
     Iterable<String> lines = Splitter.onPattern("\r?\n").omitEmptyStrings().split(file.getText());
     for (String line : lines) {
-      line = CharMatcher.WHITESPACE.removeFrom(line);
+      line = CharMatcher.whitespace().removeFrom(line);
       // Removes import statements of classes from java.lang package if it is a Java file.
       // Because Android Studio will automatically import them.
       if (line.startsWith("importjava.lang.")) {
