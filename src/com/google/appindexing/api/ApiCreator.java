@@ -526,7 +526,7 @@ public final class ApiCreator {
       return true;
     }
     for (ArtifactDependencyModel dependency : existingDeps) {
-      ArtifactDependencySpec foundDepSpec = ArtifactDependencySpec.create(dependency);
+      ArtifactDependencySpec foundDepSpec = dependency.getSpec();
       if (foundDepSpec.equalsIgnoreVersion(requiredDepSpec) &&
           VersionComparatorUtil.compare(foundDepSpec.getVersion(), requiredDepSpec.getVersion()) >= 0) {
         return true;
