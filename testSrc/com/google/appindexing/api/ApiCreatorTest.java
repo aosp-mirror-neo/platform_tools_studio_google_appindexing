@@ -71,7 +71,7 @@ public class ApiCreatorTest extends AndroidTestCase {
   public void setUp() throws Exception {
     super.setUp();
     myFixture.setTestDataPath(BASE_PATH);
-    TemplateManagerImpl.setTemplateTesting(getProject(), getTestRootDisposable());
+    TemplateManagerImpl.setTemplateTesting(getTestRootDisposable());
     // Set an empty temporary code style. Otherwise, the variable name will follow users' custom setting.
     CodeStyleSettings codeStyleSettings = CodeStyleSettingsManager.getSettings(myFixture.getProject());
     codeStyleSettings.clearCodeStyleSettings();
