@@ -97,6 +97,9 @@ public class FetchAsGoogleTask implements Runnable {
     FAIL
   }
 
+  // Can't rename:
+  // external error code instantiated by name via ErrorCode.valueOF(myFetchResponse.getStatus())
+  @SuppressWarnings("WrongTerminology")
   public enum ErrorCode {
     UNKNOWN,
     BUILD_APK_FAILED,
@@ -126,7 +129,6 @@ public class FetchAsGoogleTask implements Runnable {
     ErrorCode() {
       this.message = AppIndexingBundle.message("app.indexing.fetch.as.google.test.error." + name());
     }
-
 
     public String getName() {
       return super.name();

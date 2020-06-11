@@ -6,6 +6,7 @@ iml_module(
     srcs = ["src"],
     bundle_data = ["//tools/studio/google/appindexing/lib:licenses"],
     iml_files = ["google-appindexing.iml"],
+    lint_baseline = "lint_baseline.xml",
     resources = ["resources"],
     # do not sort: must match IML order
     test_runtime_deps = [
