@@ -81,3 +81,41 @@ iml_module(
         "//tools/adt/idea/gradle-dsl:intellij.android.gradle.dsl[module]",
     ],
 )
+
+# managed by go/iml_to_build [unb]
+iml_module(
+    name = "unb.google-appindexing",
+    srcs = ["src"],
+    bundle_data = ["//tools/studio/google/appindexing/lib:licenses"],
+    iml_files = ["google-appindexing.iml"],
+    lint_baseline = "lint_baseline.xml",
+    resources = ["resources"],
+    tags = [
+        "manual",
+        "unb",
+    ],
+    test_srcs = ["testSrc"],
+    test_tags = ["manual"],
+    visibility = ["//visibility:public"],
+    # do not sort: must match IML order
+    deps = [
+        "//prebuilts/studio/intellij-sdk:studio-sdk",
+        "//tools/adt/idea/.idea/libraries:unb.Guava",
+        "//tools/adt/idea/android:unb.intellij.android.core[module]",
+        "//tools/adt/idea/android-test-framework:unb.intellij.android.testFramework[module, test]",
+        "//tools/studio/google/cloud/tools/google-login-plugin:unb.google-login-as[module]",
+        "//tools/studio/google/appindexing/lib:unb.fetchasgoogle",
+        "//tools/adt/idea/.idea/libraries:unb.mockito[test]",
+        "//tools/analytics-library/tracker:unb.analytics-tracker[module]",
+        "//tools/adt/idea/android-plugin:unb.intellij.android.plugin[module]",
+        "//tools/vendor/google/url-assistant:unb.url-assistant[module]",
+        "//tools/adt/idea/adt-ui:unb.intellij.android.adt.ui[module]",
+        "//tools/adt/idea/android-common:unb.intellij.android.common[module]",
+        "//tools/adt/idea/android-adb:unb.intellij.android.adb[module]",
+        "//tools/adt/idea/assistant:unb.assistant[module]",
+        "//tools/adt/idea/.idea/libraries:unb.protobuf",
+        "//tools/adt/idea/.idea/libraries:unb.studio-analytics-proto",
+        "//tools/adt/idea/deploy:unb.intellij.android.deploy[module]",
+        "//tools/adt/idea/gradle-dsl:unb.intellij.android.gradle.dsl[module]",
+    ],
+)
