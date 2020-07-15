@@ -87,7 +87,6 @@ iml_module(
     name = "unb.google-appindexing",
     srcs = ["src"],
     bundle_data = ["//tools/studio/google/appindexing/lib:licenses"],
-    bundled_deps = ["//tools/studio/google/appindexing/lib:unb.fetchasgoogle"],
     iml_files = ["google-appindexing.iml"],
     lint_baseline = "lint_baseline.xml",
     resources = ["resources"],
