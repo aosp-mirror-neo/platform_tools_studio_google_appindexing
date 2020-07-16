@@ -21,6 +21,7 @@ import com.android.annotations.VisibleForTesting;
 import com.android.build.OutputFile;
 import com.android.builder.model.AndroidArtifact;
 import com.android.builder.model.AndroidArtifactOutput;
+import com.android.ide.common.gradle.model.IdeAndroidArtifact;
 import com.android.tools.idea.gradle.project.build.invoker.GradleBuildInvoker;
 import com.android.tools.idea.gradle.project.build.invoker.GradleInvocationResult;
 import com.android.tools.idea.gradle.project.build.invoker.TestCompileType;
@@ -394,7 +395,7 @@ public class FetchAsGoogleTask implements Runnable {
       if (facet != null) {
         AndroidModuleModel model = AndroidModuleModel.get(facet);
         if (model != null) {
-          AndroidArtifact artifact = model.getMainArtifact();
+          IdeAndroidArtifact artifact = model.getMainArtifact();
           for (AndroidArtifactOutput output : artifact.getOutputs()) {
             OutputFile file = output.getMainOutputFile();
             apkFile = file.getOutputFile();
