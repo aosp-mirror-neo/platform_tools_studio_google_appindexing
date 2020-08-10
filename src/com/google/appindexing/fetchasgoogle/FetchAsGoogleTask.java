@@ -18,8 +18,6 @@ package com.google.appindexing.fetchasgoogle;
 import static com.google.wireless.android.sdk.stats.GradleSyncStats.Trigger.TRIGGER_BUILD_BEFORE_BUILDING_APK;
 
 import com.android.annotations.VisibleForTesting;
-import com.android.build.OutputFile;
-import com.android.builder.model.AndroidArtifactOutput;
 import com.android.ide.common.gradle.model.IdeAndroidArtifact;
 import com.android.ide.common.gradle.model.IdeAndroidArtifactOutput;
 import com.android.tools.idea.gradle.project.build.invoker.GradleBuildInvoker;
@@ -397,8 +395,7 @@ public class FetchAsGoogleTask implements Runnable {
         if (model != null) {
           IdeAndroidArtifact artifact = model.getMainArtifact();
           for (IdeAndroidArtifactOutput output : artifact.getOutputs()) {
-            OutputFile file = output.getMainOutputFile();
-            apkFile = file.getOutputFile();
+            apkFile = output.getOutputFile();
           }
         }
       }
