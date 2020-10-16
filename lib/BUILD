@@ -10,14 +10,3 @@ filegroup(
     srcs = glob(["licenses/**"]),
     visibility = ["//visibility:public"],
 )
-
-# managed by go/iml_to_build [unb]
-java_import(
-    name = "unb.fetchasgoogle",
-    jars = ["fetchasgoogle.jar"],
-    tags = [
-        "manual",
-        "unb",
-    ],
-    visibility = ["//visibility:public"],
-)
