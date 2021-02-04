@@ -4,7 +4,6 @@ load("//tools/base/bazel:bazel.bzl", "iml_module")
 iml_module(
     name = "google-appindexing",
     srcs = ["src"],
-    bundled_deps = ["//tools/studio/google/appindexing/lib:fetchasgoogle"],
     iml_files = ["google-appindexing.iml"],
     lint_baseline = "lint_baseline.xml",
     resources = ["resources"],
