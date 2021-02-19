@@ -4,7 +4,6 @@ load("//tools/base/bazel:bazel.bzl", "iml_module")
 iml_module(
     name = "google-appindexing",
     srcs = ["src"],
-    bundled_deps = ["//tools/studio/google/appindexing/lib:fetchasgoogle"],
     iml_files = ["google-appindexing.iml"],
     lint_baseline = "lint_baseline.xml",
     resources = ["resources"],
@@ -27,7 +26,6 @@ iml_module(
         "//tools/adt/idea/android-common:intellij.android.common[module]",
         "//tools/adt/idea/android-adb:intellij.android.adb[module]",
         "//tools/adt/idea/assistant[module]",
-        "//tools/adt/idea/.idea/libraries:protobuf",
         "//tools/adt/idea/.idea/libraries:studio-analytics-proto",
         "//tools/adt/idea/deploy:intellij.android.deploy[module]",
         "//tools/adt/idea/gradle-dsl:intellij.android.gradle.dsl[module]",
