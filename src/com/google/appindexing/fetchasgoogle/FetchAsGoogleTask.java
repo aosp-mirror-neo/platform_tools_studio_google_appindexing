@@ -15,24 +15,25 @@
  */
 package com.google.appindexing.fetchasgoogle;
 
+import static com.android.tools.idea.projectsystem.gradle.GradleProjectSystemKt.getBuiltApksForSelectedVariant;
 import static com.google.wireless.android.sdk.stats.GradleSyncStats.Trigger.TRIGGER_BUILD_BEFORE_BUILDING_APK;
 
 import com.android.annotations.VisibleForTesting;
-import com.android.tools.idea.gradle.model.IdeAndroidArtifact;
-import com.android.tools.idea.gradle.model.IdeAndroidArtifactOutput;
+import com.android.tools.idea.gradle.project.build.invoker.AssembleInvocationResult;
 import com.android.tools.idea.gradle.project.build.invoker.GradleBuildInvoker;
-import com.android.tools.idea.gradle.project.build.invoker.GradleInvocationResult;
 import com.android.tools.idea.gradle.project.build.invoker.TestCompileType;
-import com.android.tools.idea.gradle.project.model.AndroidModuleModel;
 import com.android.tools.idea.gradle.project.sync.GradleSyncInvoker;
 import com.android.tools.idea.gradle.project.sync.GradleSyncListener;
 import com.android.tools.idea.gradle.project.sync.GradleSyncState;
 import com.android.tools.idea.model.AndroidModel;
+import com.android.tools.idea.run.ApkInfo;
 import com.google.api.services.fetchasgoogle_pa.model.ApkHolder;
 import com.google.api.services.fetchasgoogle_pa.model.FetchResponse;
 import com.google.appindexing.editor.AppIndexingVirtualFile;
 import com.google.appindexing.fetchasgoogle.FetchAsGoogleClient.FetchAsGoogleException;
 import com.google.appindexing.util.AppIndexingBundle;
+import com.google.common.util.concurrent.ListenableFuture;
+import com.intellij.openapi.application.ActionsKt;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.diagnostic.Logger;
@@ -41,16 +42,14 @@ import com.intellij.openapi.module.Module;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.util.ThreeState;
-import com.intellij.util.concurrency.Semaphore;
-import org.jetbrains.android.facet.AndroidFacet;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.io.File;
 import java.io.IOException;
 import java.util.Date;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import org.jetbrains.android.facet.AndroidFacet;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A runnable task which execute a Fetch as Google request, including building apk, uploading and fetching result.
@@ -319,6 +318,7 @@ public class FetchAsGoogleTask implements Runnable {
     private Project myProject;
     private Module myModule;
     private static final Logger logger = Logger.getInstance(Helper.class);
+    private AssembleInvocationResult myAssembleResult;
 
     public Helper(@NotNull Project project, @NotNull Module module) {
       myProject = project;
@@ -329,12 +329,7 @@ public class FetchAsGoogleTask implements Runnable {
      * Builds the APK file, return whether the build is successful.
      */
     public boolean buildApk() {
-      // We reference the code in MakeBeforeRunTaskProvider#executeTask to write this method.
-      final AtomicBoolean success = new AtomicBoolean();
       try {
-        final Semaphore done = new Semaphore();
-        done.down();
-
         final AtomicReference<String> errorMsgRef = new AtomicReference<>();
 
         // If the model needs a sync, we need to sync "synchronously" before running.
@@ -360,46 +355,28 @@ public class FetchAsGoogleTask implements Runnable {
         }
 
         final GradleBuildInvoker gradleBuildInvoker = GradleBuildInvoker.getInstance(myProject);
-        final GradleBuildInvoker.AfterGradleInvocationTask afterTask = new GradleBuildInvoker.AfterGradleInvocationTask() {
-          @Override
-          public void execute(@NotNull GradleInvocationResult result) {
-            success.set(result.isBuildSuccessful());
-            gradleBuildInvoker.remove(this);
-            done.up();
-          }
-        };
-
-        if (myProject.isDisposed()) {
-          done.up();
-        }
-        else {
-          ApplicationManager.getApplication().invokeAndWait(() -> {
-            gradleBuildInvoker.add(afterTask);
-            gradleBuildInvoker.assemble(new Module[]{myModule}, TestCompileType.ALL);
-          }, ModalityState.NON_MODAL);
-          done.waitFor();
-        }
+        ListenableFuture<AssembleInvocationResult> assembleResultFuture =
+          ActionsKt.invokeAndWaitIfNeeded(
+            ModalityState.NON_MODAL,
+            () -> gradleBuildInvoker.assemble(new Module[]{myModule}, TestCompileType.ALL));
+        myAssembleResult = assembleResultFuture.get();
+        return myAssembleResult.isBuildSuccessful();
       }
       catch (Throwable t) {
         return false;
       }
-      return success.get();
     }
 
     @Nullable
     public File getApkFile() {
-      File apkFile = null;
       AndroidFacet facet = AndroidFacet.getInstance(myModule);
       if (facet != null) {
-        AndroidModuleModel model = AndroidModuleModel.get(facet);
-        if (model != null) {
-          IdeAndroidArtifact artifact = model.getMainArtifact();
-          for (IdeAndroidArtifactOutput output : artifact.getOutputs()) {
-            apkFile = output.getOutputFile();
-          }
+        List<ApkInfo> apkInfos = getBuiltApksForSelectedVariant(myAssembleResult, facet, false);
+        if (apkInfos.size() == 1) {
+          return apkInfos.get(0).getFile();
         }
       }
-      return apkFile;
+      return null;
     }
 
     @Nullable
