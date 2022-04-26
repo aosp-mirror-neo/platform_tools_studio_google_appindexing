@@ -336,8 +336,7 @@ public class FetchAsGoogleTask implements Runnable {
         // See: https://code.google.com/p/android/issues/detail?id=70718
         GradleSyncState syncState = GradleSyncState.getInstance(myProject);
         if (syncState.isSyncNeeded() != ThreeState.NO) {
-          GradleSyncInvoker.Request request = new GradleSyncInvoker.Request(TRIGGER_BUILD_BEFORE_BUILDING_APK);
-          request.runInBackground = false;
+          GradleSyncInvoker.Request request = new GradleSyncInvoker.Request(TRIGGER_BUILD_BEFORE_BUILDING_APK, false);
           GradleSyncInvoker.getInstance().requestProjectSync(myProject, request, new GradleSyncListener() {
             @Override
             public void syncFailed(@NotNull Project project, @NotNull String errorMessage) {
