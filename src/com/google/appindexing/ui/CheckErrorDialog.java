@@ -32,15 +32,15 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.DialogWrapper;
 import com.intellij.ui.ListCellRendererWrapper;
 import com.intellij.ui.SortedComboBoxModel;
+import java.util.Arrays;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import javax.swing.*;
-
-import java.util.Arrays;
-import java.util.stream.Collector;
-
-import static com.google.appindexing.ui.AppIndexingDialog.isModuleAccepted;
 
 /**
  * A dialog for users to select a module and login (if necessary) before checking app indexing errors.
@@ -91,7 +91,8 @@ public final class CheckErrorDialog extends DialogWrapper {
     myLoginButton.addActionListener(e -> {
       try {
         myLoginButton.setEnabled(false);
-        GoogleLogin.promptToLogIn(null, () -> ApplicationManager.getApplication().invokeLater(this::verifyInput, ModalityState.any()));
+        GoogleLogin.getInstance().logIn(null,
+                                        () -> ApplicationManager.getApplication().invokeLater(this::verifyInput, ModalityState.any()));
       }
       catch (Exception ex) {
         getLog().warn("Failed to login with your Google developer account.", ex);
