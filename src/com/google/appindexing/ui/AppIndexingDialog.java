@@ -44,13 +44,20 @@ import com.intellij.ui.ListCellRendererWrapper;
 import com.intellij.ui.SortedComboBoxModel;
 import com.intellij.ui.TextFieldWithHistory;
 import com.intellij.ui.components.JBTextField;
+import java.awt.Font;
+import java.util.List;
+import javax.swing.ButtonGroup;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JRadioButton;
+import javax.swing.JTextField;
+import javax.swing.plaf.basic.BasicComboBoxEditor;
 import org.jetbrains.android.facet.AndroidFacet;
 import org.jetbrains.annotations.NotNull;
-
-import javax.swing.*;
-import javax.swing.plaf.basic.BasicComboBoxEditor;
-import java.awt.*;
-import java.util.List;
 
 /**
  * A dialog which setup config and start a Fetch as Google task.
@@ -117,7 +124,8 @@ public class AppIndexingDialog extends DialogWrapper {
     myLoginButton.addActionListener(e -> {
       try {
         myLoginButton.setEnabled(false);
-        GoogleLogin.promptToLogIn(null, () -> ApplicationManager.getApplication().invokeLater(this::verifyInput, ModalityState.any()));
+        GoogleLogin.getInstance().logIn(null,
+                                        () -> ApplicationManager.getApplication().invokeLater(this::verifyInput, ModalityState.any()));
       }
       catch (Exception ex) {
         getLog().warn("Login fail", ex);
