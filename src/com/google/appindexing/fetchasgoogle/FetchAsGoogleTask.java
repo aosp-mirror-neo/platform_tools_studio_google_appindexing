@@ -345,8 +345,8 @@ public class FetchAsGoogleTask implements Runnable {
       AndroidFacet facet = AndroidFacet.getInstance(myModule);
       if (facet != null) {
         List<ApkInfo> apkInfos = getBuiltApksForSelectedVariant(myAssembleResult, facet, false);
-        if (apkInfos.size() == 1) {
-          return apkInfos.get(0).getFile();
+        if (apkInfos != null && apkInfos.size() == 1 && apkInfos.get(0).getFiles().size() == 1) {
+          return apkInfos.get(0).getFiles().get(0).getApkFile();
         }
       }
       return null;
