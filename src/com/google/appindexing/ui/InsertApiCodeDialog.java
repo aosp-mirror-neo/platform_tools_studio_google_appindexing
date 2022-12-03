@@ -20,7 +20,6 @@ import com.android.tools.idea.stats.UsageTrackerUtils;
 import com.google.appindexing.api.ApiCreator;
 import com.google.appindexing.util.AppIndexingBundle;
 import com.google.urlassistant.ActivityData;
-import com.google.urlassistant.UrlAssistIcons;
 import com.google.urlassistant.util.ManifestUtils;
 import com.google.wireless.android.sdk.stats.AndroidStudioEvent;
 import com.intellij.ide.BrowserUtil;
@@ -44,13 +43,22 @@ import com.intellij.ui.components.JBPanel;
 import com.intellij.ui.components.JBScrollPane;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
-import javax.swing.*;
-import java.awt.*;
+import icons.StudioIcons;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.event.MouseEvent;
 import java.util.List;
+import javax.swing.AbstractListModel;
+import javax.swing.Action;
+import javax.swing.BorderFactory;
+import javax.swing.JComponent;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JTextPane;
+import javax.swing.ListSelectionModel;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A dialog to select activity for code inserting.
@@ -90,7 +98,7 @@ public class InsertApiCodeDialog extends DialogWrapper {
     GridConstraints constraints = new GridConstraints();
     constraints.setAnchor(GridConstraints.ANCHOR_WEST);
     JBLabel iconLabel = new JBLabel();
-    iconLabel.setIcon(UrlAssistIcons.FAIL_ICON);
+    iconLabel.setIcon(StudioIcons.Common.ERROR);
     myMessagePanel.add(iconLabel, constraints);
 
     constraints.setColumn(1);
