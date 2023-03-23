@@ -12,7 +12,6 @@
   <idea-version since-build="107.105"/>
 
   <depends>org.jetbrains.android</depends>
-  <depends>com.google.gct.login</depends>
   <depends>com.google.urlassistant</depends>
   <depends>org.intellij.groovy</depends>
 
