@@ -80,7 +80,7 @@ public class FetchAsGoogleClient {
     CredentialedUser user = GoogleLogin.getInstance().getActiveUser();
     if (user != null) {
       return new FetchasgooglePa.Builder(httpTransport, jsonFactory,
-                                         new FetchAsGoogleHttpRequestInitializer(user.getCredential()))
+                                         new FetchAsGoogleHttpRequestInitializer(user.credential))
         .setServicePath(SERVER_PATH).setRootUrl(ROOT_URL).setApplicationName(APPLICATION_NAME).build();
     }
     return null;
